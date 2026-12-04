@@ -106,6 +106,7 @@ model Employee {
   email                  String?          @unique
   role                   EmployeeRole     @default(AGENT)
   isActive               Boolean          @default(true)
+  inactiveFrom           DateTime?        @db.Date
   podId                  String?
   pod                    Pod?             @relation("PodMembers", fields: [podId], references: [id], onDelete: SetNull)
   ledPods                Pod[]            @relation("PodLeadOfPods")
@@ -113,8 +114,6 @@ model Employee {
   weeklyOffCount         Int              @default(1)
   preferredOffDays       Int[]            @default([0])
   maxConsecutiveWorkDays Int              @default(6)
-  maxConcurrentBrands    Int              @default(2)
-  maxDailyShiftHours     Float            @default(9.0)
   assignments            Assignment[]
   leavesAndCompOffs      LeaveOrCompOff[]
   rosterEntries          RosterEntry[]
@@ -170,8 +169,8 @@ model BrandProcess {
   brand               Brand                 @relation(fields: [brandId], references: [id], onDelete: Cascade)
   processId           String
   process             Process               @relation(fields: [processId], references: [id], onDelete: Restrict)
-  shiftId             String
-  shift               Shift                 @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  shiftId             String?
+  shift               Shift?                @relation(fields: [shiftId], references: [id], onDelete: Restrict)
   calendarType        OperatingCalendarType @default(ALWAYS_365)
   operatingWeekdays   Int[]                 @default([0, 1, 2, 3, 4, 5, 6])
   obeysPublicHolidays Boolean               @default(false)

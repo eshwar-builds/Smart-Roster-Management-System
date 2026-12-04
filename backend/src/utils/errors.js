@@ -45,9 +45,15 @@ export function mapPrismaError(error) {
     }
 
     if (error.code === 'P2002') {
+      const labelMap = {
+        employeeCode: 'Employee code',
+        email: 'Email',
+        name: 'Name',
+        code: 'Code',
+      };
       const targets = Array.isArray(error.meta?.target)
-        ? error.meta.target.join(', ')
-        : String(error.meta?.target ?? 'field');
+        ? error.meta.target.map((t) => labelMap[t] ?? t).join(', ')
+        : labelMap[error.meta?.target] ?? String(error.meta?.target ?? 'field');
       return new AppError(
         409,
         `A record with the same ${targets} already exists.`,

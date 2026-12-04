@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { createEmployeesService } from '../src/services/employees.service.js';
+import { createPodsService } from '../src/services/pods.service.js';
 import { AppError } from '../src/utils/errors.js';
 import { parseShiftTiming } from '../src/utils/shiftTime.js';
 
@@ -56,7 +58,9 @@ function createInMemoryManagementServices() {
         const bp = brandProcesses.get(a.brandProcessId);
         const b = brands.get(bp.brandId);
         const proc = processes.get(bp.processId);
-        const shift = shifts.get(a.shiftId ?? bp.shiftId);
+        const shift = (a.shiftId ?? bp.shiftId)
+          ? shifts.get(a.shiftId ?? bp.shiftId)
+          : null;
         return {
           id: a.id,
           brandProcessId: bp.id,
@@ -65,8 +69,8 @@ function createInMemoryManagementServices() {
           processId: proc.id,
           processCode: proc.code,
           processName: proc.name,
-          shiftName: shift.name,
-          durationHours: shift.durationHours,
+          shiftName: shift?.name ?? 'Flexible (Daily)',
+          durationHours: shift?.durationHours ?? null,
           assignmentRole: a.assignmentRole,
         };
       });
@@ -85,7 +89,7 @@ function createInMemoryManagementServices() {
       .filter((bp) => bp.brandId === id)
       .map((bp) => {
         const proc = processes.get(bp.processId);
-        const shift = shifts.get(bp.shiftId);
+        const shift = bp.shiftId ? shifts.get(bp.shiftId) ?? null : null;
         const bpAssignments = [...assignments.values()]
           .filter((a) => a.brandProcessId === bp.id && a.isActive)
           .map((a) => {
@@ -104,14 +108,16 @@ function createInMemoryManagementServices() {
           brandId: bp.brandId,
           processId: bp.processId,
           process: { id: proc.id, name: proc.name, code: proc.code },
-          shiftId: bp.shiftId,
-          shift: {
-            id: shift.id,
-            name: shift.name,
-            startTime: shift.startTime,
-            endTime: shift.endTime,
-            durationHours: shift.durationHours,
-          },
+          shiftId: bp.shiftId ?? null,
+          shift: shift
+            ? {
+                id: shift.id,
+                name: shift.name,
+                startTime: shift.startTime,
+                endTime: shift.endTime,
+                durationHours: shift.durationHours,
+              }
+            : null,
           calendarType: bp.calendarType,
           defaultMinStaff: bp.defaultMinStaff,
           isActive: bp.isActive,
@@ -151,8 +157,10 @@ function createInMemoryManagementServices() {
     const bp = brandProcesses.get(a.brandProcessId);
     const b = brands.get(bp.brandId);
     const proc = processes.get(bp.processId);
-    const defShift = shifts.get(bp.shiftId);
-    const effShift = shifts.get(a.shiftId ?? bp.shiftId);
+    const defShift = bp.shiftId ? shifts.get(bp.shiftId) ?? null : null;
+    const effShift = (a.shiftId ?? bp.shiftId)
+      ? shifts.get(a.shiftId ?? bp.shiftId) ?? null
+      : null;
     return {
       ...a,
       employee: {
@@ -170,21 +178,25 @@ function createInMemoryManagementServices() {
         processId: proc.id,
         processCode: proc.code,
         processName: proc.name,
-        defaultShift: {
-          id: defShift.id,
-          name: defShift.name,
-          startTime: defShift.startTime,
-          endTime: defShift.endTime,
-          durationHours: defShift.durationHours,
-        },
+        defaultShift: defShift
+          ? {
+              id: defShift.id,
+              name: defShift.name,
+              startTime: defShift.startTime,
+              endTime: defShift.endTime,
+              durationHours: defShift.durationHours,
+            }
+          : null,
       },
-      effectiveShift: {
-        id: effShift.id,
-        name: effShift.name,
-        startTime: effShift.startTime,
-        endTime: effShift.endTime,
-        durationHours: effShift.durationHours,
-      },
+      effectiveShift: effShift
+        ? {
+            id: effShift.id,
+            name: effShift.name,
+            startTime: effShift.startTime,
+            endTime: effShift.endTime,
+            durationHours: effShift.durationHours,
+          }
+        : null,
     };
   };
 
@@ -264,8 +276,7 @@ function createInMemoryManagementServices() {
           role: input.role,
           podId: input.podId ?? null,
           isActive: input.isActive,
-          maxConcurrentBrands: input.maxConcurrentBrands,
-          maxDailyShiftHours: input.maxDailyShiftHours,
+          inactiveFrom: input.inactiveFrom ?? null,
           createdAt: now,
           updatedAt: now,
         });
@@ -596,11 +607,17 @@ describe('Phase 3 shift timing helper & management REST APIs', () => {
       fullName: 'Asha Verma',
       role: 'POD_LEAD',
       podId,
-      maxConcurrentBrands: 2,
-      maxDailyShiftHours: 9,
     });
     expect(leadRes.status).toBe(201);
     const leadId = leadRes.body.data.id;
+
+    const flexBrandRes = await request(app).post('/api/brands').send({
+      name: 'FlexBrand',
+      processes: [{ processId: csId, shiftId: null }],
+    });
+    expect(flexBrandRes.status).toBe(201);
+    expect(flexBrandRes.body.data.brandProcesses[0].shiftId).toBeNull();
+    expect(flexBrandRes.body.data.brandProcesses[0].shift).toBeNull();
 
     const agentRes = await request(app).post('/api/employees').send({
       employeeCode: 'EMP-002',
@@ -694,5 +711,151 @@ describe('Phase 3 shift timing helper & management REST APIs', () => {
     expect(searchRes.status).toBe(200);
     expect(searchRes.body.data).toHaveLength(1);
     expect(searchRes.body.data[0].fullName).toBe('Ravi Kumar');
+  });
+
+  it('syncs Pod Lead roles automatically and guards active Pod Leads', async () => {
+    let seq = 1;
+    const podRows = new Map();
+    const empRows = new Map();
+
+    const hydratePod = (row) => {
+      if (!row) return null;
+      const lead = row.podLeadId ? empRows.get(row.podLeadId) ?? null : null;
+      const members = [...empRows.values()]
+        .filter((e) => e.podId === row.id)
+        .map((e) => ({
+          id: e.id,
+          employeeCode: e.employeeCode,
+          fullName: e.fullName,
+          role: e.role,
+          isActive: e.isActive,
+        }));
+      return { ...row, podLead: lead, members };
+    };
+
+    const hydrateEmp = (row) => {
+      if (!row) return null;
+      const pod = row.podId ? podRows.get(row.podId) ?? null : null;
+      const ledPods = [...podRows.values()]
+        .filter((p) => p.podLeadId === row.id)
+        .map((p) => ({ id: p.id, name: p.name }));
+      return {
+        ...row,
+        pod: pod ? { id: pod.id, name: pod.name } : null,
+        ledPods,
+        assignments: [],
+      };
+    };
+
+    const fakePrisma = {
+      $transaction: async (fn) => fn(fakePrisma),
+      pod: {
+        findMany: async () => [...podRows.values()].map(hydratePod),
+        findUnique: async ({ where }) => hydratePod(podRows.get(where.id) ?? null),
+        count: async ({ where }) =>
+          [...podRows.values()].filter((p) => p.podLeadId === where.podLeadId).length,
+        create: async ({ data }) => {
+          const id = `pod_${seq++}`;
+          const row = { id, ...data, createdAt: new Date(), updatedAt: new Date() };
+          podRows.set(id, row);
+          return hydratePod(row);
+        },
+        update: async ({ where, data }) => {
+          const row = { ...podRows.get(where.id), ...data, updatedAt: new Date() };
+          podRows.set(where.id, row);
+          return hydratePod(row);
+        },
+        delete: async ({ where }) => {
+          const existing = podRows.get(where.id);
+          podRows.delete(where.id);
+          for (const [empId, emp] of empRows.entries()) {
+            if (emp.podId === where.id) empRows.set(empId, { ...emp, podId: null });
+          }
+          return existing;
+        },
+      },
+      employee: {
+        findMany: async () => [...empRows.values()].map(hydrateEmp),
+        findUnique: async ({ where }) => hydrateEmp(empRows.get(where.id) ?? null),
+        create: async ({ data }) => {
+          const id = `emp_${seq++}`;
+          const row = { id, ...data, createdAt: new Date(), updatedAt: new Date() };
+          empRows.set(id, row);
+          return hydrateEmp(row);
+        },
+        update: async ({ where, data }) => {
+          const row = { ...empRows.get(where.id), ...data, updatedAt: new Date() };
+          empRows.set(where.id, row);
+          return hydrateEmp(row);
+        },
+        delete: async ({ where }) => {
+          empRows.delete(where.id);
+        },
+      },
+    };
+
+    const realApp = createApp({
+      services: {
+        ...createInMemoryManagementServices(),
+        pods: createPodsService(fakePrisma),
+        employees: createEmployeesService(fakePrisma),
+      },
+    });
+
+    const emp1 = await request(realApp).post('/api/employees').send({
+      employeeCode: 'EMP-001',
+      fullName: 'Ravi Kumar',
+    });
+    expect(emp1.status).toBe(201);
+    expect(emp1.body.data.role).toBe('AGENT');
+    expect(emp1.body.data.podId).toBeNull();
+
+    const emp2 = await request(realApp).post('/api/employees').send({
+      employeeCode: 'EMP-002',
+      fullName: 'Priya Sharma',
+    });
+    expect(emp2.status).toBe(201);
+
+    const podAlpha = await request(realApp).post('/api/pods').send({
+      name: 'Pod Alpha',
+      podLeadId: emp1.body.data.id,
+    });
+    expect(podAlpha.status).toBe(201);
+    expect(podAlpha.body.data.podLead.role).toBe('POD_LEAD');
+    expect(podAlpha.body.data.memberCount).toBe(1);
+
+    const deactivateLead = await request(realApp)
+      .patch(`/api/employees/${emp1.body.data.id}`)
+      .send({ isActive: false });
+    expect(deactivateLead.status).toBe(400);
+
+    const podBeta = await request(realApp).post('/api/pods').send({
+      name: 'Pod Beta',
+      podLeadId: emp1.body.data.id,
+    });
+    expect(podBeta.status).toBe(201);
+    expect(podBeta.body.data.memberCount).toBe(0);
+
+    const switchLead = await request(realApp)
+      .patch(`/api/pods/${podAlpha.body.data.id}`)
+      .send({ podLeadId: emp2.body.data.id });
+    expect(switchLead.status).toBe(200);
+
+    let empList = await request(realApp).get('/api/employees');
+    const raviAfterSwitch = empList.body.data.find((e) => e.employeeCode === 'EMP-001');
+    const priyaAfterSwitch = empList.body.data.find((e) => e.employeeCode === 'EMP-002');
+    expect(raviAfterSwitch.role).toBe('POD_LEAD');
+    expect(priyaAfterSwitch.role).toBe('POD_LEAD');
+    expect(priyaAfterSwitch.podId).toBe(podAlpha.body.data.id);
+
+    const delBeta = await request(realApp).delete(`/api/pods/${podBeta.body.data.id}`);
+    expect(delBeta.status).toBe(204);
+
+    const empInactiveUpdate = await request(realApp)
+      .patch(`/api/employees/${emp1.body.data.id}`)
+      .send({ isActive: false, inactiveFrom: '2027-04-01' });
+    expect(empInactiveUpdate.status).toBe(200);
+    expect(empInactiveUpdate.body.data.isActive).toBe(false);
+    expect(empInactiveUpdate.body.data.inactiveFrom).toBe('2027-04-01');
   });
 });

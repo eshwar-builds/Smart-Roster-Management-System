@@ -1,3 +1,9 @@
+import {
+  evaluateBrandProcessDay,
+  parseIsoDateParts,
+  resolveCalendarConfig,
+} from '../engine/calendar.js';
+import { toIsoDate, toUtcDate } from '../utils/dateUtils.js';
 import { AppError } from '../utils/errors.js';
 
 const brandInclude = {
@@ -14,6 +20,13 @@ const brandInclude = {
           endTime: true,
           durationHours: true,
         },
+      },
+      staffingOverrides: {
+        orderBy: [
+          { overrideType: 'asc' },
+          { weekday: 'asc' },
+          { specificDate: 'asc' },
+        ],
       },
       assignments: {
         where: { isActive: true },
@@ -66,6 +79,18 @@ function computeTeamStructure(brandProcesses) {
   };
 }
 
+function mapStaffingOverride(o) {
+  return {
+    id: o.id,
+    brandProcessId: o.brandProcessId,
+    overrideType: o.overrideType,
+    weekday: o.weekday,
+    specificDate: toIsoDate(o.specificDate),
+    minStaff: o.minStaff,
+    reason: o.reason,
+  };
+}
+
 function mapBrand(row) {
   const { teamStructure, assignedEmployeeCount } = computeTeamStructure(
     row.brandProcesses,
@@ -88,8 +113,11 @@ function mapBrand(row) {
       shiftId: bp.shiftId,
       shift: bp.shift,
       calendarType: bp.calendarType,
+      operatingWeekdays: bp.operatingWeekdays,
+      obeysPublicHolidays: bp.obeysPublicHolidays,
       defaultMinStaff: bp.defaultMinStaff,
       isActive: bp.isActive,
+      staffingOverrides: (bp.staffingOverrides ?? []).map(mapStaffingOverride),
       assignments: bp.assignments.map((a) => ({
         id: a.id,
         employeeId: a.employeeId,
@@ -108,12 +136,12 @@ export function createBrandsService(prisma) {
   async function assertProcessAndShiftExist(processId, shiftId) {
     const [proc, shift] = await Promise.all([
       prisma.process.findUnique({ where: { id: processId } }),
-      prisma.shift.findUnique({ where: { id: shiftId } }),
+      shiftId ? prisma.shift.findUnique({ where: { id: shiftId } }) : null,
     ]);
     if (!proc) {
       throw new AppError(404, 'Selected process does not exist.');
     }
-    if (!shift) {
+    if (shiftId && !shift) {
       throw new AppError(404, 'Selected shift does not exist.');
     }
   }
@@ -172,11 +200,22 @@ export function createBrandsService(prisma) {
           ...(input.processes.length > 0
             ? {
                 brandProcesses: {
-                  create: input.processes.map((p) => ({
-                    processId: p.processId,
-                    shiftId: p.shiftId,
-                    isActive: p.isActive,
-                  })),
+                  create: input.processes.map((p) => {
+                    const cal = resolveCalendarConfig({
+                      calendarType: p.calendarType ?? 'ALWAYS_365',
+                      operatingWeekdays: p.operatingWeekdays,
+                      obeysPublicHolidays: p.obeysPublicHolidays,
+                    });
+                    return {
+                      processId: p.processId,
+                      shiftId: p.shiftId ?? null,
+                      calendarType: cal.calendarType,
+                      operatingWeekdays: cal.operatingWeekdays,
+                      obeysPublicHolidays: cal.obeysPublicHolidays,
+                      defaultMinStaff: p.defaultMinStaff ?? 1,
+                      isActive: p.isActive,
+                    };
+                  }),
                 },
               }
             : {}),
@@ -226,11 +265,21 @@ export function createBrandsService(prisma) {
         );
       }
 
+      const cal = resolveCalendarConfig({
+        calendarType: input.calendarType ?? 'ALWAYS_365',
+        operatingWeekdays: input.operatingWeekdays,
+        obeysPublicHolidays: input.obeysPublicHolidays,
+      });
+
       await prisma.brandProcess.create({
         data: {
           brandId,
           processId: input.processId,
-          shiftId: input.shiftId,
+          shiftId: input.shiftId ?? null,
+          calendarType: cal.calendarType,
+          operatingWeekdays: cal.operatingWeekdays,
+          obeysPublicHolidays: cal.obeysPublicHolidays,
+          defaultMinStaff: input.defaultMinStaff ?? 1,
           isActive: input.isActive,
         },
       });
@@ -255,11 +304,37 @@ export function createBrandsService(prisma) {
         }
       }
 
+      const nextCalendarType = input.calendarType ?? existing.calendarType;
+      const shouldResolveCalendar =
+        input.calendarType !== undefined ||
+        input.operatingWeekdays !== undefined ||
+        input.obeysPublicHolidays !== undefined;
+
+      const resolvedCalendar = shouldResolveCalendar
+        ? resolveCalendarConfig({
+            calendarType: nextCalendarType,
+            operatingWeekdays:
+              input.operatingWeekdays ?? existing.operatingWeekdays,
+            obeysPublicHolidays:
+              input.obeysPublicHolidays ?? existing.obeysPublicHolidays,
+          })
+        : null;
+
       await prisma.brandProcess.update({
         where: { id: brandProcessId },
         data: {
           ...(input.shiftId !== undefined ? { shiftId: input.shiftId } : {}),
+          ...(input.defaultMinStaff !== undefined
+            ? { defaultMinStaff: input.defaultMinStaff }
+            : {}),
           ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          ...(resolvedCalendar
+            ? {
+                calendarType: resolvedCalendar.calendarType,
+                operatingWeekdays: resolvedCalendar.operatingWeekdays,
+                obeysPublicHolidays: resolvedCalendar.obeysPublicHolidays,
+              }
+            : {}),
         },
       });
 
@@ -279,6 +354,120 @@ export function createBrandsService(prisma) {
       });
 
       return findBrandOrThrow(brandId);
+    },
+
+    async addStaffingOverride(brandId, brandProcessId, input) {
+      const bp = await prisma.brandProcess.findFirst({
+        where: { id: brandProcessId, brandId },
+        include: { staffingOverrides: true },
+      });
+      if (!bp) {
+        throw new AppError(404, 'Brand process link not found.');
+      }
+
+      if (input.overrideType === 'WEEKDAY') {
+        const duplicate = bp.staffingOverrides.some(
+          (o) => o.overrideType === 'WEEKDAY' && o.weekday === input.weekday,
+        );
+        if (duplicate) {
+          throw new AppError(
+            409,
+            'A staffing override for this weekday already exists. Remove it first to replace.',
+          );
+        }
+      } else {
+        const duplicate = bp.staffingOverrides.some(
+          (o) =>
+            o.overrideType === 'SPECIFIC_DATE' &&
+            toIsoDate(o.specificDate) === input.specificDate,
+        );
+        if (duplicate) {
+          throw new AppError(
+            409,
+            'A staffing override for this specific date already exists. Remove it first to replace.',
+          );
+        }
+      }
+
+      await prisma.staffingOverride.create({
+        data: {
+          brandProcessId,
+          overrideType: input.overrideType,
+          weekday: input.overrideType === 'WEEKDAY' ? input.weekday : null,
+          specificDate:
+            input.overrideType === 'SPECIFIC_DATE'
+              ? toUtcDate(input.specificDate)
+              : null,
+          minStaff: input.minStaff,
+          reason: input.reason ?? null,
+        },
+      });
+
+      return findBrandOrThrow(brandId);
+    },
+
+    async removeStaffingOverride(brandId, brandProcessId, overrideId) {
+      const existing = await prisma.staffingOverride.findFirst({
+        where: {
+          id: overrideId,
+          brandProcessId,
+          brandProcess: { brandId },
+        },
+      });
+      if (!existing) {
+        throw new AppError(404, 'Staffing override not found.');
+      }
+
+      await prisma.staffingOverride.delete({ where: { id: overrideId } });
+      return findBrandOrThrow(brandId);
+    },
+
+    async previewCalendarDay(brandId, brandProcessId, isoDate) {
+      try {
+        parseIsoDateParts(isoDate);
+      } catch (err) {
+        throw new AppError(
+          400,
+          err instanceof Error ? err.message : 'Invalid preview date.',
+        );
+      }
+
+      const bp = await prisma.brandProcess.findFirst({
+        where: { id: brandProcessId, brandId },
+        include: {
+          staffingOverrides: true,
+        },
+      });
+      if (!bp) {
+        throw new AppError(404, 'Brand process link not found.');
+      }
+
+      const targetUtc = toUtcDate(isoDate);
+      const holidays = await prisma.publicHoliday.findMany({
+        where: {
+          date: targetUtc,
+          OR: [{ brandId: null }, { brandId }],
+        },
+      });
+
+      const evaluation = evaluateBrandProcessDay({
+        brandProcess: {
+          ...bp,
+          staffingOverrides: bp.staffingOverrides.map(mapStaffingOverride),
+        },
+        date: isoDate,
+        holidays: holidays.map((h) => ({
+          id: h.id,
+          date: toIsoDate(h.date),
+          name: h.name,
+          brandId: h.brandId,
+        })),
+      });
+
+      return {
+        brandProcessId,
+        ...evaluation,
+      };
     },
   };
 }

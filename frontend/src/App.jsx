@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Briefcase,
+  CalendarDays,
   CheckCircle2,
   Database,
   Link2,
@@ -12,6 +13,7 @@ import {
 import { AssignmentsView } from './components/management/AssignmentsView';
 import { BrandsProcessesView } from './components/management/BrandsProcessesView';
 import { TeamManagementView } from './components/management/TeamManagementView';
+import { WorkingRulesView } from './components/management/WorkingRulesView';
 import { Badge, Button, Card } from './components/ui/primitives';
 import { api } from './lib/api';
 
@@ -24,6 +26,8 @@ export function App() {
   const [processes, setProcesses] = useState([]);
   const [brands, setBrands] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [holidays, setHolidays] = useState([]);
+  const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState(null);
 
@@ -41,6 +45,8 @@ export function App() {
         processesRes,
         brandsRes,
         assignmentsRes,
+        holidaysRes,
+        leavesRes,
       ] = await Promise.all([
         api.health(),
         api.pods.list(),
@@ -49,6 +55,8 @@ export function App() {
         api.processes.list(),
         api.brands.list(),
         api.assignments.list(),
+        api.holidays.list(),
+        api.leaves.list(),
       ]);
 
       setHealth(healthRes);
@@ -58,6 +66,8 @@ export function App() {
       setProcesses(processesRes);
       setBrands(brandsRes);
       setAssignments(assignmentsRes);
+      setHolidays(holidaysRes);
+      setLeaves(leavesRes);
     } catch (err) {
       setHealth(null);
       const rawMessage =
@@ -158,7 +168,7 @@ export function App() {
           </div>
         )}
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Card className="p-4">
             <p className="text-xs font-medium text-slate-500">
               Pods &amp; Employees
@@ -200,6 +210,19 @@ export function App() {
               {assignments.length} total link(s)
             </p>
           </Card>
+
+          <Card className="p-4">
+            <p className="text-xs font-medium text-slate-500">
+              Holidays &amp; Leaves
+            </p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {holidays.length}
+            </p>
+            <p className="text-xs text-slate-500">
+              {leaves.filter((l) => l.status === 'APPROVED').length} approved
+              leave/comp-off(s)
+            </p>
+          </Card>
         </section>
 
         <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
@@ -227,6 +250,14 @@ export function App() {
             <Link2 className="h-4 w-4" />
             Resource Assignments
           </Button>
+          <Button
+            variant={activeTab === 'rules' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setActiveTab('rules')}
+          >
+            <CalendarDays className="h-4 w-4" />
+            Working Rules &amp; Leaves
+          </Button>
         </nav>
 
         {loading ? (
@@ -248,12 +279,21 @@ export function App() {
             onRefresh={refreshAll}
             onNotify={notify}
           />
-        ) : (
+        ) : activeTab === 'assignments' ? (
           <AssignmentsView
             assignments={assignments}
             employees={employees}
             brands={brands}
             shifts={shifts}
+            onRefresh={refreshAll}
+            onNotify={notify}
+          />
+        ) : (
+          <WorkingRulesView
+            brands={brands}
+            employees={employees}
+            holidays={holidays}
+            leaves={leaves}
             onRefresh={refreshAll}
             onNotify={notify}
           />

@@ -105,6 +105,10 @@ Development MUST proceed one phase at a time. Never build ahead into future phas
    - **UTC Date Storage (`@db.Date`):** Always convert `YYYY-MM-DD` strings to UTC midnight (`new Date('${iso}T00:00:00.000Z')`) when writing Prisma `@db.Date` fields to avoid local timezone shifts.
    - **Frontend (`frontend/`):** React 19 (`.jsx`) + Vite 8 + Tailwind CSS v4 (`@tailwindcss/vite` + `@import "tailwindcss";` in `src/index.css`) + `lucide-react` + `clsx`/`tailwind-merge` UI primitives (`whitespace-nowrap` on `Button`).
    - **PowerShell Caution:** Use single-quoted here-strings (`@' ... '@`) when passing inline Node code with `$` characters so PowerShell does not treat `$var` as an undefined shell variable.
+   - **Shared UTC Date Utilities (`backend/src/utils/dateUtils.js`):** Centralize `toUtcDate`, `toIsoDate`, and `datesOverlap` for assignments, holidays, leaves, and calendar rules instead of duplicating date math across services.
+   - **Calendar Evaluation Engine (`backend/src/engine/calendar.js`):** Evaluate a brand-process day deterministically using precedence: inactive process -> closed weekday -> applicable public holiday -> `SPECIFIC_DATE` staffing override -> `WEEKDAY` staffing override -> process `defaultMinStaff`.
+   - **Pod Lead Role Auto-Sync (`backend/src/services/pods.service.js`):** New employees start as `AGENT` (no Role or `"No Pod"` selector in Employee UI); assigning a `Pod.podLeadId` automatically sets `role = 'POD_LEAD'` (and assigns `podId` if `null`), removing/deleting all led pods reverts them to `AGENT`, and active Pod Leads cannot be marked inactive (`isActive: false`).
+   - **Employee Rules & Optional Shifts (`schema.prisma` / `TeamManagementView.jsx` / `AssignmentsView.jsx`):** Employees do not store upfront brand/hour caps; `isActive` and `inactiveFrom` appear only on edit, weekly-off policies use `Flexible Target` (`PREFERRED`), `Fixed Day` (`FIXED`), and `Rotating` (`ROTATING`), `BrandProcess.shiftId` is optional (`null` = flexible daily), and assignments distinguish valid same-shift bundling from conflicting/overlapping shift windows.
 
 ---
 

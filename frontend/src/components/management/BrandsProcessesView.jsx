@@ -255,10 +255,10 @@ export function BrandsProcessesView({
   function toggleInitialProcess(processId) {
     setSelectedProcesses((prev) => {
       const next = { ...prev };
-      if (next[processId]) {
+      if (Object.prototype.hasOwnProperty.call(next, processId)) {
         delete next[processId];
-      } else if (shifts[0]) {
-        next[processId] = shifts[0].id;
+      } else {
+        next[processId] = shifts[0]?.id ?? '';
       }
       return next;
     });
@@ -281,7 +281,7 @@ export function BrandsProcessesView({
         const processesPayload = Object.entries(selectedProcesses).map(
           ([processId, shiftId]) => ({
             processId,
-            shiftId,
+            shiftId: shiftId || null,
           }),
         );
         await api.brands.create({
@@ -328,12 +328,12 @@ export function BrandsProcessesView({
 
   async function handleAttachProcess(e) {
     e.preventDefault();
-    if (!attachModalBrand || !attachProcessId || !attachShiftId) return;
+    if (!attachModalBrand || !attachProcessId) return;
     setAttaching(true);
     try {
       await api.brands.addProcess(attachModalBrand.id, {
         processId: attachProcessId,
-        shiftId: attachShiftId,
+        shiftId: attachShiftId || null,
       });
       const brandLabel = attachModalBrand.name;
       await onRefresh();
@@ -351,7 +351,9 @@ export function BrandsProcessesView({
 
   async function handleChangeBrandProcessShift(brandId, brandProcessId, shiftId) {
     try {
-      await api.brands.updateProcess(brandId, brandProcessId, { shiftId });
+      await api.brands.updateProcess(brandId, brandProcessId, {
+        shiftId: shiftId || null,
+      });
       await onRefresh();
       onNotify('Updated process shift.');
     } catch (err) {
@@ -626,7 +628,7 @@ export function BrandsProcessesView({
                         <div className="flex items-center gap-1.5">
                           <select
                             aria-label={`Shift for ${brand.name} ${bp.process.code}`}
-                            value={bp.shiftId}
+                            value={bp.shiftId ?? ''}
                             onChange={(e) =>
                               void handleChangeBrandProcessShift(
                                 brand.id,
@@ -636,6 +638,7 @@ export function BrandsProcessesView({
                             }
                             className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
                           >
+                            <option value="">Flexible / Daily (No fixed shift)</option>
                             {shifts.map((s) => (
                               <option key={s.id} value={s.id}>
                                 {s.name} ({s.durationHours}h)
@@ -667,10 +670,7 @@ export function BrandsProcessesView({
                     variant="secondary"
                     size="sm"
                     onClick={() => openAttachProcessModal(brand)}
-                    disabled={
-                      shifts.length === 0 ||
-                      brand.brandProcesses.length >= processes.length
-                    }
+                    disabled={brand.brandProcesses.length >= processes.length}
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Process to Brand
@@ -847,15 +847,18 @@ export function BrandsProcessesView({
             />
           </div>
 
-          {!editingBrand && processes.length > 0 && shifts.length > 0 && (
+          {!editingBrand && processes.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-medium text-slate-700">
-                Select Processes &amp; Shifts for This Brand:
+                Select Processes &amp; Optional Shifts for This Brand:
               </p>
               <div className="space-y-2 rounded-lg border border-slate-200 p-3">
                 {processes.map((proc) => {
-                  const chosenShiftId = selectedProcesses[proc.id];
-                  const isChecked = Boolean(chosenShiftId);
+                  const isChecked = Object.prototype.hasOwnProperty.call(
+                    selectedProcesses,
+                    proc.id,
+                  );
+                  const chosenShiftId = selectedProcesses[proc.id] ?? '';
                   return (
                     <div
                       key={proc.id}
@@ -881,6 +884,7 @@ export function BrandsProcessesView({
                           }
                           className="rounded-md border border-slate-300 px-2 py-1 text-xs"
                         >
+                          <option value="">Flexible / Daily (No fixed shift)</option>
                           {shifts.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name} ({s.durationHours}h)
@@ -950,14 +954,14 @@ export function BrandsProcessesView({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Shift *
+              Shift (Optional)
             </label>
             <select
-              required
               value={attachShiftId}
               onChange={(e) => setAttachShiftId(e.target.value)}
               className={inputClassName}
             >
+              <option value="">Flexible / Daily (No fixed shift)</option>
               {shifts.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.startTime}–{s.endTime}, {s.durationHours}h)

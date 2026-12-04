@@ -132,6 +132,68 @@ export const api = {
       apiRequest(`/api/brands/${brandId}/processes/${brandProcessId}`, {
         method: 'DELETE',
       }),
+    addOverride: (brandId, brandProcessId, input) =>
+      apiRequest(
+        `/api/brands/${brandId}/processes/${brandProcessId}/overrides`,
+        {
+          method: 'POST',
+          body: JSON.stringify(input),
+        },
+      ),
+    removeOverride: (brandId, brandProcessId, overrideId) =>
+      apiRequest(
+        `/api/brands/${brandId}/processes/${brandProcessId}/overrides/${overrideId}`,
+        { method: 'DELETE' },
+      ),
+    previewCalendarDay: (brandId, brandProcessId, date) =>
+      apiRequest(
+        `/api/brands/${brandId}/processes/${brandProcessId}/calendar-preview?date=${encodeURIComponent(date)}`,
+      ),
+  },
+
+  holidays: {
+    list: (params) => {
+      const qs = new URLSearchParams();
+      if (params?.brandId) qs.set('brandId', params.brandId);
+      if (params?.year) qs.set('year', String(params.year));
+      const query = qs.toString();
+      return apiRequest(`/api/holidays${query ? `?${query}` : ''}`);
+    },
+    create: (input) =>
+      apiRequest('/api/holidays', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/holidays/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/holidays/${id}`, { method: 'DELETE' }),
+  },
+
+  leaves: {
+    list: (params) => {
+      const qs = new URLSearchParams();
+      if (params?.employeeId) qs.set('employeeId', params.employeeId);
+      if (params?.type) qs.set('type', params.type);
+      if (params?.status) qs.set('status', params.status);
+      const query = qs.toString();
+      return apiRequest(`/api/leaves${query ? `?${query}` : ''}`);
+    },
+    create: (input) =>
+      apiRequest('/api/leaves', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/leaves/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/leaves/${id}`, { method: 'DELETE' }),
   },
 
   assignments: {

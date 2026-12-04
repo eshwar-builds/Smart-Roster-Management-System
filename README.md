@@ -49,4 +49,5 @@ This system helps an operations manager plan, generate, validate, and manage mon
 | Phase 1 | Project understanding, repo setup, rules & roadmap | Done |
 | Phase 2 | Project scaffolding, Express/Vite shells & Neon PostgreSQL schema | Done |
 | Phase 3 | Pods, Pod Leads, Employees, Shifts, Processes, Brands & Assignments | Done |
-| Phase 4 | Working calendars, weekly offs, holidays, leaves & comp-offs | Next |
+| Phase 4 | Working calendars, weekly offs, holidays, leaves & comp-offs | Done |
+| Phase 5 | Deterministic scheduling engine & monthly roster generation | Next |

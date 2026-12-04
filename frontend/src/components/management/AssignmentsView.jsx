@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Info,
   Link2,
   Pencil,
   Plus,
@@ -9,6 +10,77 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { Badge, Button, Card, inputClassName, Modal } from '../ui/primitives';
+
+function toClockMinutes(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function shiftIntervals(shift) {
+  const start = toClockMinutes(shift.startTime);
+  let end = toClockMinutes(shift.endTime);
+  if (end <= start) end += 1440;
+  return [
+    [start, end],
+    [start + 1440, end + 1440],
+  ];
+}
+
+function doShiftWindowsOverlap(shiftA, shiftB) {
+  if (!shiftA?.startTime || !shiftA?.endTime || !shiftB?.startTime || !shiftB?.endTime) {
+    return false;
+  }
+  const intervalsA = shiftIntervals(shiftA);
+  const intervalsB = shiftIntervals(shiftB);
+  return intervalsA.some(([aStart, aEnd]) =>
+    intervalsB.some(([bStart, bEnd]) => aStart < bEnd && bStart < aEnd),
+  );
+}
+
+function areShiftsIncompatible(shiftA, shiftB) {
+  if (!shiftA || !shiftB) return false;
+  if (shiftA.id && shiftB.id && shiftA.id === shiftB.id) return false;
+  if (shiftA.startTime === shiftB.startTime && shiftA.endTime === shiftB.endTime) {
+    return false;
+  }
+  return true;
+}
+
+function datesOverlapIso(startA, endA, startB, endB) {
+  if (endA && startB && endA < startB) return false;
+  if (endB && startA && endB < startA) return false;
+  return true;
+}
+
+function AssignmentFeedbackAlerts({ feedback }) {
+  if (feedback.warnings.length === 0 && feedback.notes.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      {feedback.warnings.length > 0 && (
+        <div className="mt-2 space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+          {feedback.warnings.map((w) => (
+            <p key={w} className="flex items-start gap-1.5">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span>{w}</span>
+            </p>
+          ))}
+        </div>
+      )}
+      {feedback.notes.length > 0 && (
+        <div className="mt-2 space-y-1 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900">
+          {feedback.notes.map((n) => (
+            <p key={n} className="flex items-start gap-1.5">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600" />
+              <span>{n}</span>
+            </p>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 export function AssignmentsView({
   assignments,
@@ -54,7 +126,9 @@ export function AssignmentsView({
             id: bp.id,
             brandId: brand.id,
             shift: bp.shift,
-            label: `${brand.name} — ${bp.process.code} (${bp.shift.name}, ${bp.shift.durationHours}h)`,
+            label: bp.shift
+              ? `${brand.name} — ${bp.process.code} (${bp.shift.name}, ${bp.shift.durationHours}h)`
+              : `${brand.name} — ${bp.process.code} (Flexible Daily)`,
           })),
       ),
     [brands],
@@ -116,9 +190,42 @@ export function AssignmentsView({
     [assignments, employeeFilter, brandFilter],
   );
 
-  function getCapacityWarnings(employee, targetBrandId, targetShiftHours) {
-    if (!employee) return [];
+  function getAssignmentFeedback({
+    employee,
+    targetBrandId,
+    targetShifts,
+    checkStart,
+    checkEnd,
+  }) {
+    if (!employee) return { warnings: [], notes: [] };
     const warnings = [];
+    const notes = [];
+    const seenMessages = new Set();
+
+    const activeEmpAssignments = assignments.filter(
+      (a) =>
+        a.employeeId === employee.id &&
+        a.isActive &&
+        datesOverlapIso(a.startDate, a.endDate, checkStart || null, checkEnd || null),
+    );
+
+    for (const targetShift of targetShifts) {
+      if (!targetShift) continue;
+      for (const existing of activeEmpAssignments) {
+        const existingShift = existing.effectiveShift;
+        if (!areShiftsIncompatible(existingShift, targetShift)) continue;
+
+        const overlaps = doShiftWindowsOverlap(existingShift, targetShift);
+        const msg = overlaps
+          ? `Shift overlap warning: ${targetShift.name} (${targetShift.startTime}–${targetShift.endTime}) overlaps with ${existingShift.name} (${existingShift.startTime}–${existingShift.endTime}) on ${existing.brandProcess.brandName}: ${existing.brandProcess.processCode}.`
+          : `Different shift warning: ${employee.fullName} already works ${existingShift.name} (${existingShift.startTime}–${existingShift.endTime}) on ${existing.brandProcess.brandName}: ${existing.brandProcess.processCode}. Adding ${targetShift.name} (${targetShift.startTime}–${targetShift.endTime}) creates split shifts.`;
+        if (!seenMessages.has(msg)) {
+          seenMessages.add(msg);
+          warnings.push(msg);
+        }
+      }
+    }
+
     if (targetBrandId) {
       const alreadyAssigned = employee.assignments.some(
         (a) => a.brandId === targetBrandId,
@@ -126,49 +233,63 @@ export function AssignmentsView({
       const projectedBrands = alreadyAssigned
         ? employee.activeBrandCount
         : employee.activeBrandCount + 1;
-      if (projectedBrands > employee.maxConcurrentBrands) {
-        warnings.push(
-          `${employee.fullName} will cover ${projectedBrands} brand(s), exceeding their limit of ${employee.maxConcurrentBrands} brand(s)/day.`,
+      if (!alreadyAssigned && projectedBrands > 1) {
+        notes.push(
+          `Multi-brand note: ${employee.fullName} will cover ${projectedBrands} brands — any weekly off or leave will affect all assigned brands.`,
         );
       }
     }
-    if (
-      typeof targetShiftHours === 'number' &&
-      targetShiftHours > employee.maxDailyShiftHours
-    ) {
-      warnings.push(
-        `Selected shift (${targetShiftHours}h) exceeds ${employee.fullName}'s daily limit of ${employee.maxDailyShiftHours}h/day.`,
-      );
-    }
-    return warnings;
+
+    return { warnings, notes };
   }
+
+  const conflictingAssignmentIds = useMemo(() => {
+    const ids = new Set();
+    const activeList = assignments.filter((a) => a.isActive);
+    for (let i = 0; i < activeList.length; i += 1) {
+      for (let j = i + 1; j < activeList.length; j += 1) {
+        const a = activeList[i];
+        const b = activeList[j];
+        if (a.employeeId !== b.employeeId) continue;
+        if (!datesOverlapIso(a.startDate, a.endDate, b.startDate, b.endDate)) continue;
+        if (areShiftsIncompatible(a.effectiveShift, b.effectiveShift)) {
+          ids.add(a.id);
+          ids.add(b.id);
+        }
+      }
+    }
+    return ids;
+  }, [assignments]);
 
   const selectedSingleEmployee = employeeById.get(empId);
   const selectedSingleBp = allBrandProcesses.find(
     (bp) => bp.id === brandProcessId,
   );
   const selectedSingleShift =
-    shifts.find((s) => s.id === shiftOverrideId) ?? selectedSingleBp?.shift;
-  const singleWarnings = getCapacityWarnings(
-    selectedSingleEmployee,
-    selectedSingleBp?.brandId,
-    selectedSingleShift?.durationHours,
-  );
+    shifts.find((s) => s.id === shiftOverrideId) ?? selectedSingleBp?.shift ?? null;
+  const singleFeedback = getAssignmentFeedback({
+    employee: selectedSingleEmployee,
+    targetBrandId: selectedSingleBp?.brandId,
+    targetShifts: selectedSingleShift ? [selectedSingleShift] : [],
+    checkStart: startDate,
+    checkEnd: endDate,
+  });
 
   const selectedBulkEmployee = employeeById.get(bulkEmpId);
   const selectedBulkBrand = brands.find((b) => b.id === bulkBrandId);
   const selectedBulkShift = shifts.find((s) => s.id === bulkShiftId);
-  const bulkMaxShiftHours =
-    selectedBulkShift?.durationHours ??
-    selectedBulkBrand?.brandProcesses.reduce(
-      (max, bp) => Math.max(max, bp.shift.durationHours),
-      0,
-    );
-  const bulkWarnings = getCapacityWarnings(
-    selectedBulkEmployee,
-    bulkBrandId,
-    bulkMaxShiftHours,
-  );
+  const bulkTargetShifts = selectedBulkShift
+    ? [selectedBulkShift]
+    : (selectedBulkBrand?.brandProcesses
+        .filter((bp) => bp.isActive && bp.shift)
+        .map((bp) => bp.shift) ?? []);
+  const bulkFeedback = getAssignmentFeedback({
+    employee: selectedBulkEmployee,
+    targetBrandId: bulkBrandId,
+    targetShifts: bulkTargetShifts,
+    checkStart: null,
+    checkEnd: null,
+  });
 
   function openSingleModal() {
     const defaultEmpId = employees.find((e) => e.isActive)?.id ?? '';
@@ -217,7 +338,7 @@ export function AssignmentsView({
     e.preventDefault();
     setSavingSingle(true);
     try {
-      const preWarnings = [...singleWarnings];
+      const preWarnings = [...singleFeedback.warnings];
       await api.assignments.create({
         employeeId: empId,
         brandProcessId,
@@ -230,7 +351,7 @@ export function AssignmentsView({
       await onRefresh();
       setSingleModalOpen(false);
       if (preWarnings.length > 0) {
-        onNotify(`Saved assignment with capacity warning: ${preWarnings[0]}`, 'warning');
+        onNotify(`Saved assignment with shift warning: ${preWarnings[0]}`, 'warning');
       } else {
         onNotify('Created resource assignment.');
       }
@@ -248,7 +369,7 @@ export function AssignmentsView({
     e.preventDefault();
     setSavingBulk(true);
     try {
-      const preWarnings = [...bulkWarnings];
+      const preWarnings = [...bulkFeedback.warnings];
       const res = await api.assignments.bulkAssignBrand({
         employeeId: bulkEmpId,
         brandId: bulkBrandId,
@@ -259,7 +380,7 @@ export function AssignmentsView({
       setBulkModalOpen(false);
       if (preWarnings.length > 0 && res.createdCount > 0) {
         onNotify(
-          `Assigned ${res.createdCount} process(es) — Warning: ${preWarnings[0]}`,
+          `Assigned ${res.createdCount} process(es) — ${preWarnings[0]}`,
           'warning',
         );
       } else {
@@ -405,10 +526,7 @@ export function AssignmentsView({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredAssignments.map((item) => {
-                  const fullEmp = employeeById.get(item.employeeId);
-                  const isOverBrandLimit =
-                    fullEmp &&
-                    fullEmp.activeBrandCount > fullEmp.maxConcurrentBrands;
+                  const hasShiftConflict = conflictingAssignmentIds.has(item.id);
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70">
                       <td className="px-3 py-3">
@@ -416,11 +534,10 @@ export function AssignmentsView({
                           <span className="font-medium text-slate-900">
                             {item.employee.fullName}
                           </span>
-                          {isOverBrandLimit && (
+                          {hasShiftConflict && (
                             <Badge tone="amber">
                               <AlertTriangle className="h-3 w-3" />
-                              Over Limit ({fullEmp.activeBrandCount}/
-                              {fullEmp.maxConcurrentBrands} brands)
+                              Shift Conflict
                             </Badge>
                           )}
                         </div>
@@ -439,11 +556,20 @@ export function AssignmentsView({
                       </Badge>
                     </td>
                     <td className="px-3 py-3 text-xs text-slate-700">
-                      <div className="font-medium">{item.effectiveShift.name}</div>
-                      <div className="text-slate-500">
-                        {item.effectiveShift.startTime}–{item.effectiveShift.endTime}{' '}
-                        ({item.effectiveShift.durationHours}h)
-                      </div>
+                      {item.effectiveShift ? (
+                        <>
+                          <div className="font-medium">{item.effectiveShift.name}</div>
+                          <div className="text-slate-500">
+                            {item.effectiveShift.startTime}–{item.effectiveShift.endTime}{' '}
+                            ({item.effectiveShift.durationHours}h)
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="font-medium">Flexible / Daily</div>
+                          <div className="text-slate-500">No fixed shift</div>
+                        </>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -514,21 +640,11 @@ export function AssignmentsView({
                 .filter((e) => e.isActive)
                 .map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.employeeCode} — {e.fullName} ({e.activeBrandCount}/
-                    {e.maxConcurrentBrands} brands)
+                    {e.employeeCode} — {e.fullName} ({e.activeBrandCount} brand(s))
                   </option>
                 ))}
             </select>
-            {singleWarnings.length > 0 && (
-              <div className="mt-2 space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
-                {singleWarnings.map((w) => (
-                  <p key={w} className="flex items-start gap-1.5">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <span>{w}</span>
-                  </p>
-                ))}
-              </div>
-            )}
+            <AssignmentFeedbackAlerts feedback={singleFeedback} />
           </div>
 
           <div>
@@ -653,21 +769,11 @@ export function AssignmentsView({
                 .filter((e) => e.isActive)
                 .map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.employeeCode} — {e.fullName} ({e.activeBrandCount}/
-                    {e.maxConcurrentBrands} brands)
+                    {e.employeeCode} — {e.fullName} ({e.activeBrandCount} brand(s))
                   </option>
                 ))}
             </select>
-            {bulkWarnings.length > 0 && (
-              <div className="mt-2 space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
-                {bulkWarnings.map((w) => (
-                  <p key={w} className="flex items-start gap-1.5">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <span>{w}</span>
-                  </p>
-                ))}
-              </div>
-            )}
+            <AssignmentFeedbackAlerts feedback={bulkFeedback} />
           </div>
 
           <div>

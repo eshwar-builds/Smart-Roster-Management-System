@@ -1,22 +1,5 @@
+import { datesOverlap, toIsoDate, toUtcDate } from '../utils/dateUtils.js';
 import { AppError } from '../utils/errors.js';
-
-function toUtcDate(iso) {
-  if (!iso) return null;
-  return new Date(`${iso}T00:00:00.000Z`);
-}
-
-function toIsoDate(date) {
-  if (!date) return null;
-  return date.toISOString().slice(0, 10);
-}
-
-function datesOverlap(aStart, aEnd, bStart, bEnd) {
-  const aS = aStart ? aStart.getTime() : Number.NEGATIVE_INFINITY;
-  const aE = aEnd ? aEnd.getTime() : Number.POSITIVE_INFINITY;
-  const bS = bStart ? bStart.getTime() : Number.NEGATIVE_INFINITY;
-  const bE = bEnd ? bEnd.getTime() : Number.POSITIVE_INFINITY;
-  return aS <= bE && bS <= aE;
-}
 
 const assignmentInclude = {
   employee: {
@@ -56,7 +39,7 @@ const assignmentInclude = {
 };
 
 function mapAssignment(row) {
-  const effectiveShift = row.shift ?? row.brandProcess.shift;
+  const effectiveShift = row.shift ?? row.brandProcess.shift ?? null;
 
   return {
     id: row.id,

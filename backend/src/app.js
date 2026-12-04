@@ -4,6 +4,8 @@ import { ZodError } from 'zod';
 import { createAssignmentsRouter } from './routes/assignments.routes.js';
 import { createBrandsRouter } from './routes/brands.routes.js';
 import { createEmployeesRouter } from './routes/employees.routes.js';
+import { createHolidaysRouter } from './routes/holidays.routes.js';
+import { createLeavesRouter } from './routes/leaves.routes.js';
 import { createPodsRouter } from './routes/pods.routes.js';
 import { createProcessesRouter } from './routes/processes.routes.js';
 import { createShiftsRouter } from './routes/shifts.routes.js';
@@ -56,6 +58,12 @@ export function createApp(deps) {
       '/api/assignments',
       createAssignmentsRouter(deps.services.assignments),
     );
+    if (deps.services.holidays) {
+      app.use('/api/holidays', createHolidaysRouter(deps.services.holidays));
+    }
+    if (deps.services.leaves) {
+      app.use('/api/leaves', createLeavesRouter(deps.services.leaves));
+    }
   }
 
   app.use((_req, res) => {

@@ -3,6 +3,7 @@ import { asyncHandler } from '../utils/errors.js';
 import {
   brandProcessInputSchema,
   createBrandSchema,
+  createStaffingOverrideSchema,
   updateBrandProcessInputSchema,
   updateBrandSchema,
 } from '../validators/management.schemas.js';
@@ -86,6 +87,54 @@ export function createBrandsRouter(brandsService) {
       const brandProcessId = paramString(req.params.brandProcessId);
       const updated = await brandsService.removeProcess(brandId, brandProcessId);
       res.status(200).json({ data: updated });
+    }),
+  );
+
+  router.post(
+    '/:brandId/processes/:brandProcessId/overrides',
+    asyncHandler(async (req, res) => {
+      const brandId = paramString(req.params.brandId);
+      const brandProcessId = paramString(req.params.brandProcessId);
+      const body = parseBody(createStaffingOverrideSchema, req.body);
+      const updated = await brandsService.addStaffingOverride(
+        brandId,
+        brandProcessId,
+        body,
+      );
+      res.status(201).json({ data: updated });
+    }),
+  );
+
+  router.delete(
+    '/:brandId/processes/:brandProcessId/overrides/:overrideId',
+    asyncHandler(async (req, res) => {
+      const brandId = paramString(req.params.brandId);
+      const brandProcessId = paramString(req.params.brandProcessId);
+      const overrideId = paramString(req.params.overrideId);
+      const updated = await brandsService.removeStaffingOverride(
+        brandId,
+        brandProcessId,
+        overrideId,
+      );
+      res.status(200).json({ data: updated });
+    }),
+  );
+
+  router.get(
+    '/:brandId/processes/:brandProcessId/calendar-preview',
+    asyncHandler(async (req, res) => {
+      const brandId = paramString(req.params.brandId);
+      const brandProcessId = paramString(req.params.brandProcessId);
+      const date =
+        typeof req.query.date === 'string' && req.query.date.length > 0
+          ? req.query.date
+          : new Date().toISOString().slice(0, 10);
+      const preview = await brandsService.previewCalendarDay(
+        brandId,
+        brandProcessId,
+        date,
+      );
+      res.status(200).json({ data: preview });
     }),
   );
 
