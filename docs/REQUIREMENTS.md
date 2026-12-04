@@ -128,10 +128,10 @@ These features from PDF Section 6 will **NOT** be mixed into core phases unless 
 ## 6. Approved Architecture & Key Assumptions Pending Confirmation
 
 ### Approved Technology Stack
-- **Frontend (`frontend/`):** React.js, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide React, Recharts (deployed to **Vercel**).
-- **Backend (`backend/`):** Node.js, Express.js, TypeScript, REST APIs, Zod validation (deployed to **Render**).
+- **Frontend (`frontend/`):** React.js (JavaScript JSX), Vite, Tailwind CSS, shadcn/ui-style primitives, Lucide React, Recharts (deployed to **Vercel**).
+- **Backend (`backend/`):** Node.js, Express.js (JavaScript ESM), REST APIs, Zod validation (deployed to **Render**).
 - **Database:** PostgreSQL + Prisma ORM (deployed to **Neon**).
-- **Business Logic (`backend/src/engine/`):** Separate, pure deterministic rule-based scheduling engine + independent conflict detection and validation module (no frontend, HTTP, or Prisma coupling; no AI replacement for mandatory validation).
+- **Business Logic (`backend/src/engine/`):** Separate, pure deterministic JavaScript rule-based scheduling engine + independent conflict detection and validation module (no frontend, HTTP, or Prisma coupling; no AI replacement for mandatory validation).
 - **Testing:** Vitest (engine/unit), Supertest (REST API integration), Playwright (E2E browser verification).
 - **Dependency Policy:** Introduce libraries incrementally only in the phase where they are required.
 

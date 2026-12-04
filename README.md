@@ -8,11 +8,11 @@ This system helps an operations manager plan, generate, validate, and manage mon
 
 ## Technology Stack
 
-- **Frontend (`frontend/`):** React, TypeScript, Vite, Tailwind CSS *(plus shadcn/ui, Lucide React, and Recharts in upcoming UI phases)*
-- **Backend (`backend/`):** Node.js, Express, TypeScript, REST APIs, Zod
+- **Frontend (`frontend/`):** React (JavaScript JSX), Vite, Tailwind CSS, Lucide React *(Recharts coming in Phase 7)*
+- **Backend (`backend/`):** Node.js, Express (JavaScript ESM), REST APIs, Zod
 - **Database:** PostgreSQL with Prisma ORM (Neon)
-- **Scheduling Logic (`backend/src/engine/`):** Pure, deterministic rule-based scheduling & conflict-validation engine
-- **Testing:** Vitest *(plus Supertest and Playwright in upcoming phases)*
+- **Scheduling Logic (`backend/src/engine/`):** Pure, deterministic rule-based JavaScript scheduling & conflict-validation engine
+- **Testing:** Vitest, Supertest *(Playwright coming in Phase 10)*
 
 ## Local Setup
 
@@ -32,6 +32,11 @@ This system helps an operations manager plan, generate, validate, and manage mon
    npm install
    npm run dev
    ```
+3. **Run Tests:**
+   ```bash
+   cd backend
+   npm test
+   ```
 
 ## Project Documentation & Status
 
@@ -43,4 +48,5 @@ This system helps an operations manager plan, generate, validate, and manage mon
 | :--- | :--- | :--- |
 | Phase 1 | Project understanding, repo setup, rules & roadmap | Done |
 | Phase 2 | Project scaffolding, Express/Vite shells & Neon PostgreSQL schema | Done |
-| Phase 3 | Employees, Pods, Pod Leads, Brands, Processes & Assignments | Next |
+| Phase 3 | Pods, Pod Leads, Employees, Shifts, Processes, Brands & Assignments | Done |
+| Phase 4 | Working calendars, weekly offs, holidays, leaves & comp-offs | Next |

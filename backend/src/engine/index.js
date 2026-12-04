@@ -4,4 +4,4 @@
  * Phase 6 adds independent constraint validation and conflict diagnostics here.
  */
 
-export * from './types.js';
+export * from './constants.js';

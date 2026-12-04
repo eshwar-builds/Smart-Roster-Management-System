@@ -1,7 +1,8 @@
-import type { AddressInfo } from 'node:net';
+import { Prisma } from '@prisma/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { loadEnv } from '../src/config/env.js';
+import { mapPrismaError } from '../src/utils/errors.js';
 
 describe('Phase 2 backend setup & health checks', () => {
   const originalEnv = { ...process.env };
@@ -27,15 +28,15 @@ describe('Phase 2 backend setup & health checks', () => {
 
     const server = app.listen(0);
     try {
-      const { port } = server.address() as AddressInfo;
+      const { port } = server.address();
       const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-      const body = (await res.json()) as { status: string; database: string };
+      const body = await res.json();
 
       expect(res.status).toBe(200);
       expect(body.status).toBe('ok');
       expect(body.database).toBe('connected');
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise((resolve) => server.close(() => resolve()));
     }
   });
 
@@ -49,20 +50,27 @@ describe('Phase 2 backend setup & health checks', () => {
 
     const server = app.listen(0);
     try {
-      const { port } = server.address() as AddressInfo;
+      const { port } = server.address();
       const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-      const body = (await res.json()) as {
-        status: string;
-        database: string;
-        error: string;
-      };
+      const body = await res.json();
 
       expect(res.status).toBe(503);
       expect(body.status).toBe('degraded');
       expect(body.database).toBe('disconnected');
       expect(body.error).toContain('Connection refused');
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it('maps Prisma initialization errors to a sanitized 503 AppError', () => {
+    const err = new Prisma.PrismaClientInitializationError(
+      "Can't reach database server at secret-host:5432",
+      '6.19.3',
+    );
+    const mapped = mapPrismaError(err);
+    expect(mapped?.statusCode).toBe(503);
+    expect(mapped?.message).toContain('waking up or temporarily unreachable');
+    expect(mapped?.message).not.toContain('secret-host');
   });
 });

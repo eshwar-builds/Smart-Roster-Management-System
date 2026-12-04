@@ -14,10 +14,10 @@
 
 Prefer this stack consistently (the repository started empty, so there is no legacy code to preserve):
 
-- **Frontend (`frontend/`):** React.js, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide React, Recharts.
-- **Backend (`backend/`):** Node.js, Express.js, TypeScript, REST APIs, Zod validation.
+- **Frontend (`frontend/`):** React.js (JavaScript `.jsx` / `.js`), Vite, Tailwind CSS, shadcn/ui-style components, Lucide React, Recharts.
+- **Backend (`backend/`):** Node.js, Express.js (JavaScript ESM `.js`), REST APIs, Zod validation.
 - **Database:** PostgreSQL with Prisma ORM.
-- **Scheduling & Business Logic (`backend/src/engine/`):** Pure, modular, deterministic rule-based scheduling engine separating hard constraints from soft preferences, paired with an independent conflict detection and validation module. (Google OR-Tools would only be considered later if scheduling scale/complexity exceeds deterministic heuristics.)
+- **Scheduling & Business Logic (`backend/src/engine/`):** Pure, modular, deterministic rule-based JavaScript scheduling engine separating hard constraints from soft preferences, paired with an independent conflict detection and validation module. (Google OR-Tools would only be considered later if scheduling scale/complexity exceeds deterministic heuristics.)
 - **Testing:** Vitest (unit/engine), Supertest (REST API integration), Playwright (end-to-end UI).
 - **Deployment & VCS:** Vercel (frontend), Render (backend), Neon (PostgreSQL), Git & GitHub.
 
@@ -95,12 +95,16 @@ Development MUST proceed one phase at a time. Never build ahead into future phas
 5. **No Silent Invalid Rosters:** If constraints cannot all be satisfied, never silently generate an invalid roster or hide a gap. Flag the exact conflict, affected brand/process/employee/dates, and what needs attention.
 6. **UI-Configurable Operations Data:** Adding/editing employees, pods, pod leads, brands, processes, assignments, holidays, leaves, comp-offs, and coverage rules must work via the UI without code edits.
 7. **Known Project Conventions & Invariants:**
-   - **Backend ESM (`backend/`):** Configured with `"type": "module"` and `"moduleResolution": "NodeNext"`; always use `.js` extensions on relative TypeScript imports and run `npm run build` via `tsconfig.build.json` (`tests/` excluded from `dist/`).
+   - **Pure JavaScript (No TypeScript):** Both `backend/` (Node.js ESM `.js`) and `frontend/` (React JSX `.jsx` / `.js`) use plain JavaScript—do not introduce `.ts`/`.tsx` files or `tsconfig` files.
+   - **Backend ESM (`backend/`):** Configured with `"type": "module"`; always include `.js` extensions on relative imports, run dev with `node --watch src/index.js`, and verify syntax cleanly alongside Vitest.
    - **Database & Prisma (`backend/prisma/schema.prisma`):** Pinned to Prisma `6.x` (`6.19.3`) using a single `DATABASE_URL` connected to Neon PostgreSQL (direct connection URL recommended for `prisma migrate dev`). Never read, print, or commit `backend/.env`.
-   - **Engine Isolation:** `backend/src/engine/` exports pure domain types/functions with zero imports from `express`, `@prisma/client`, or `frontend/`.
-   - **Testable Express Factory:** Keep `createApp({ frontendUrl, checkDatabase })` pure in `backend/src/app.ts` so Vitest tests run without requiring live DB sockets while `backend/src/index.ts` wires real Prisma checks.
-   - **Frontend (`frontend/`):** React 19 + Vite 8 + Tailwind CSS v4 (`@tailwindcss/vite` + `@import "tailwindcss";` in `src/index.css`).
-   - **PowerShell Caution:** Use single-quoted here-strings (`@' ... '@`) when passing inline Node/TSX code with `$` characters so PowerShell does not treat `$var` as an undefined shell variable.
+   - **Engine Isolation:** `backend/src/engine/` exports pure domain constants/functions with zero imports from `express`, `@prisma/client`, or `frontend/`.
+   - **Testable Express Factory:** Keep `createApp({ frontendUrl, checkDatabase, services })` pure in `backend/src/app.js` so Vitest/Supertest tests run with isolated in-memory `ManagementServices` without mutating Neon while `backend/src/index.js` wires real Prisma services.
+   - **Express 5 & Zod v4 Conventions:** Use `paramString(req.params.id)` (`routes/routeHelpers.js`) for Express 5 param safety, `ZodError.issues` (Zod v4), and `asyncHandler` + `AppError`.
+   - **Neon Cold-Start Tolerance:** Free-tier Neon computes auto-suspend after ~5 minutes idle; `checkDatabaseConnection()` retries once after 1000ms and `mapPrismaError()` converts `PrismaClientInitializationError`/`P1001`/`P1002` into sanitized `503` responses without leaking internal paths.
+   - **UTC Date Storage (`@db.Date`):** Always convert `YYYY-MM-DD` strings to UTC midnight (`new Date('${iso}T00:00:00.000Z')`) when writing Prisma `@db.Date` fields to avoid local timezone shifts.
+   - **Frontend (`frontend/`):** React 19 (`.jsx`) + Vite 8 + Tailwind CSS v4 (`@tailwindcss/vite` + `@import "tailwindcss";` in `src/index.css`) + `lucide-react` + `clsx`/`tailwind-merge` UI primitives (`whitespace-nowrap` on `Button`).
+   - **PowerShell Caution:** Use single-quoted here-strings (`@' ... '@`) when passing inline Node code with `$` characters so PowerShell does not treat `$var` as an undefined shell variable.
 
 ---
 

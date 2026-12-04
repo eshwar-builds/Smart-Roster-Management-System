@@ -1,0 +1,163 @@
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL?.replace(/\/$/, '') || 'http://localhost:4000';
+
+async function apiRequest(path, options) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options?.headers ?? {}),
+    },
+    ...options,
+  });
+
+  if (response.status === 204) {
+    return undefined;
+  }
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(payload.error || `Request failed (${response.status})`);
+  }
+
+  return payload.data !== undefined ? payload.data : payload;
+}
+
+export const api = {
+  health: () =>
+    fetch(`${API_BASE_URL}/api/health`).then(async (res) => res.json()),
+
+  pods: {
+    list: () => apiRequest('/api/pods'),
+    create: (input) =>
+      apiRequest('/api/pods', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/pods/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/pods/${id}`, { method: 'DELETE' }),
+  },
+
+  employees: {
+    list: (params) => {
+      const qs = new URLSearchParams();
+      if (params?.search) qs.set('search', params.search);
+      if (params?.podId) qs.set('podId', params.podId);
+      if (params?.role) qs.set('role', params.role);
+      const query = qs.toString();
+      return apiRequest(`/api/employees${query ? `?${query}` : ''}`);
+    },
+    create: (input) =>
+      apiRequest('/api/employees', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/employees/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/employees/${id}`, { method: 'DELETE' }),
+  },
+
+  shifts: {
+    list: () => apiRequest('/api/shifts'),
+    create: (input) =>
+      apiRequest('/api/shifts', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/shifts/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/shifts/${id}`, { method: 'DELETE' }),
+  },
+
+  processes: {
+    list: () => apiRequest('/api/processes'),
+    create: (input) =>
+      apiRequest('/api/processes', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/processes/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/processes/${id}`, { method: 'DELETE' }),
+  },
+
+  brands: {
+    list: (params) => {
+      const qs = new URLSearchParams();
+      if (params?.search) qs.set('search', params.search);
+      const query = qs.toString();
+      return apiRequest(`/api/brands${query ? `?${query}` : ''}`);
+    },
+    create: (input) =>
+      apiRequest('/api/brands', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/brands/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/brands/${id}`, { method: 'DELETE' }),
+    addProcess: (brandId, input) =>
+      apiRequest(`/api/brands/${brandId}/processes`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    updateProcess: (brandId, brandProcessId, input) =>
+      apiRequest(`/api/brands/${brandId}/processes/${brandProcessId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    removeProcess: (brandId, brandProcessId) =>
+      apiRequest(`/api/brands/${brandId}/processes/${brandProcessId}`, {
+        method: 'DELETE',
+      }),
+  },
+
+  assignments: {
+    list: (params) => {
+      const qs = new URLSearchParams();
+      if (params?.employeeId) qs.set('employeeId', params.employeeId);
+      if (params?.brandId) qs.set('brandId', params.brandId);
+      const query = qs.toString();
+      return apiRequest(`/api/assignments${query ? `?${query}` : ''}`);
+    },
+    create: (input) =>
+      apiRequest('/api/assignments', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    bulkAssignBrand: (input) =>
+      apiRequest('/api/assignments/bulk-brand', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    update: (id, input) =>
+      apiRequest(`/api/assignments/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    remove: (id) =>
+      apiRequest(`/api/assignments/${id}`, { method: 'DELETE' }),
+  },
+};

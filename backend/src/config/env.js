@@ -12,13 +12,11 @@ const envSchema = z.object({
     .optional(),
 });
 
-export type AppEnv = z.infer<typeof envSchema>;
-
 /**
  * Loads and validates backend environment configuration.
  * Fails explicitly when values are malformed or required DB settings are missing.
  */
-export function loadEnv(requireDatabaseUrl = true): AppEnv {
+export function loadEnv(requireDatabaseUrl = true) {
   const parsed = envSchema.safeParse(process.env);
   if (!parsed.success) {
     const issues = parsed.error.issues
