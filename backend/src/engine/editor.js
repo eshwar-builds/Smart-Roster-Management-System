@@ -1,22 +1,6 @@
 import { ROSTER_DAY_STATUSES } from './constants.js';
 import { buildMonthDates } from './dateHelpers.js';
-import { buildConflictSignature, validateRoster } from './validator.js';
-
-function summarizeDiffMetrics(beforeSummary, afterSummary) {
-  return {
-    coverageRateDiff:
-      Math.round((afterSummary.coverageRate - beforeSummary.coverageRate) * 10) /
-      10,
-    errorCountDiff: afterSummary.errorCount - beforeSummary.errorCount,
-    warningCountDiff: afterSummary.warningCount - beforeSummary.warningCount,
-    coveredSlotDiff:
-      afterSummary.coveredSlotCount - beforeSummary.coveredSlotCount,
-    understaffedSlotDiff:
-      afterSummary.understaffedSlotCount - beforeSummary.understaffedSlotCount,
-    uncoveredSlotDiff:
-      afterSummary.uncoveredSlotCount - beforeSummary.uncoveredSlotCount,
-  };
-}
+import { diffValidationStates, validateRoster } from './validator.js';
 
 /**
  * Simulates a manual edit to one (employeeId, date) cell in memory and returns
@@ -96,18 +80,9 @@ export function previewRosterEntryEdit({
     leavesAndCompOffs,
   });
 
-  const beforeMap = new Map(
-    beforeValidation.conflicts.map((cf) => [buildConflictSignature(cf), cf]),
-  );
-  const afterMap = new Map(
-    afterValidation.conflicts.map((cf) => [buildConflictSignature(cf), cf]),
-  );
-
-  const resolvedConflicts = beforeValidation.conflicts.filter(
-    (cf) => !afterMap.has(buildConflictSignature(cf)),
-  );
-  const introducedConflicts = afterValidation.conflicts.filter(
-    (cf) => !beforeMap.has(buildConflictSignature(cf)),
+  const { delta, resolvedConflicts, introducedConflicts } = diffValidationStates(
+    beforeValidation,
+    afterValidation,
   );
 
   return {
@@ -118,7 +93,7 @@ export function previewRosterEntryEdit({
       summary: beforeValidation.summary,
     },
     after: afterValidation,
-    delta: summarizeDiffMetrics(beforeValidation.summary, afterValidation.summary),
+    delta,
     resolvedConflicts,
     introducedConflicts,
   };

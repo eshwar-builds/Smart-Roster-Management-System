@@ -1,3 +1,7 @@
+import {
+  analyzeRosterChangeImpact,
+  findCoverCandidatesForSlot,
+} from '../engine/changes.js';
 import { CONFLICT_CATEGORIES, ROSTER_VIEW_LEVELS } from '../engine/constants.js';
 import { previewRosterEntryEdit } from '../engine/editor.js';
 import { generateMonthlyRoster } from '../engine/generator.js';
@@ -373,6 +377,51 @@ export function createRostersService(prisma) {
     });
   }
 
+  async function upsertRosterEntryInTx(tx, rosterRunId, entry) {
+    const entryDate = toUtcDate(entry.date);
+    await tx.rosterEntry.upsert({
+      where: {
+        rosterRunId_employeeId_date: {
+          rosterRunId,
+          employeeId: entry.employeeId,
+          date: entryDate,
+        },
+      },
+      update: {
+        dayStatus: entry.dayStatus,
+        assignedBrandProcessIds: entry.assignedBrandProcessIds,
+        isManualOverride: true,
+        notes: entry.notes,
+      },
+      create: {
+        rosterRunId,
+        employeeId: entry.employeeId,
+        date: entryDate,
+        dayStatus: entry.dayStatus,
+        assignedBrandProcessIds: entry.assignedBrandProcessIds,
+        isManualOverride: true,
+        notes: entry.notes,
+      },
+    });
+  }
+
+  function runChangeSimulation({ existing, snapshot, entries }, changeInput) {
+    try {
+      return analyzeRosterChangeImpact({
+        year: existing.year,
+        month: existing.month,
+        entries,
+        ...snapshot,
+        change: changeInput,
+      });
+    } catch (err) {
+      throw new AppError(
+        400,
+        err instanceof Error ? err.message : 'Invalid change simulation input.',
+      );
+    }
+  }
+
   async function runValidation(id) {
     const { existing, snapshot, entries } = await loadRunValidationContext(id);
 
@@ -536,35 +585,10 @@ export function createRostersService(prisma) {
     async updateEntry(id, editInput) {
       const ctx = await loadRunValidationContext(id);
       const sim = simulateEditContext(ctx, editInput);
-      const entryDate = toUtcDate(sim.proposedEntry.date);
 
       await prisma.$transaction(
         async (tx) => {
-          await tx.rosterEntry.upsert({
-            where: {
-              rosterRunId_employeeId_date: {
-                rosterRunId: id,
-                employeeId: sim.proposedEntry.employeeId,
-                date: entryDate,
-              },
-            },
-            update: {
-              dayStatus: sim.proposedEntry.dayStatus,
-              assignedBrandProcessIds: sim.proposedEntry.assignedBrandProcessIds,
-              isManualOverride: true,
-              notes: sim.proposedEntry.notes,
-            },
-            create: {
-              rosterRunId: id,
-              employeeId: sim.proposedEntry.employeeId,
-              date: entryDate,
-              dayStatus: sim.proposedEntry.dayStatus,
-              assignedBrandProcessIds: sim.proposedEntry.assignedBrandProcessIds,
-              isManualOverride: true,
-              notes: sim.proposedEntry.notes,
-            },
-          });
-
+          await upsertRosterEntryInTx(tx, id, sim.proposedEntry);
           await replaceValidationInTx(
             tx,
             id,
@@ -584,6 +608,110 @@ export function createRostersService(prisma) {
           introducedConflicts: sim.introducedConflicts,
         },
       };
+    },
+
+    async previewChangeImpact(id, changeInput) {
+      const ctx = await loadRunValidationContext(id);
+      const report = runChangeSimulation(ctx, changeInput);
+      return {
+        changeType: report.changeType,
+        affectedEmployee: report.affectedEmployee,
+        affectedDates: report.affectedDates,
+        untouchedEmployeesCount: report.untouchedEmployeesCount,
+        before: report.before,
+        after: {
+          status: report.after.status,
+          isPublishable: report.after.isPublishable,
+          summary: report.after.summary,
+        },
+        delta: report.delta,
+        resolvedConflicts: report.resolvedConflicts,
+        introducedConflicts: report.introducedConflicts,
+        deficitSlots: report.deficitSlots,
+        absorbedSlots: report.absorbedSlots,
+      };
+    },
+
+    async applyChangeImpact(id, changeInput) {
+      const ctx = await loadRunValidationContext(id);
+      const report = runChangeSimulation(ctx, changeInput);
+
+      await prisma.$transaction(
+        async (tx) => {
+          if (
+            changeInput.createLeaveRecord &&
+            changeInput.changeType === 'EMPLOYEE_ABSENCE' &&
+            changeInput.employeeId &&
+            changeInput.startDate &&
+            changeInput.endDate &&
+            changeInput.dayStatus !== 'WEEKLY_OFF'
+          ) {
+            const absenceType =
+              changeInput.dayStatus === 'COMP_OFF'
+                ? 'APPROVED_COMP_OFF'
+                : changeInput.dayStatus === 'UNAVAILABLE'
+                  ? 'UNAVAILABLE'
+                  : 'PLANNED_LEAVE';
+            await tx.leaveOrCompOff.create({
+              data: {
+                employeeId: changeInput.employeeId,
+                type: absenceType,
+                status: 'APPROVED',
+                startDate: toUtcDate(changeInput.startDate),
+                endDate: toUtcDate(changeInput.endDate),
+                reason:
+                  changeInput.reason?.trim() || 'Recorded via Change Impact workflow',
+              },
+            });
+          }
+
+          for (const entry of report.changedEntries) {
+            await upsertRosterEntryInTx(tx, id, entry);
+          }
+
+          await replaceValidationInTx(
+            tx,
+            id,
+            report.after,
+            ctx.existing.status,
+          );
+        },
+        { maxWait: 5000, timeout: 15000 },
+      );
+
+      return {
+        roster: await hydrateRosterRun(id),
+        changeReport: {
+          changeType: report.changeType,
+          affectedEmployee: report.affectedEmployee,
+          affectedDates: report.affectedDates,
+          untouchedEmployeesCount: report.untouchedEmployeesCount,
+          delta: report.delta,
+          resolvedConflicts: report.resolvedConflicts,
+          introducedConflicts: report.introducedConflicts,
+          deficitSlots: report.deficitSlots,
+          absorbedSlots: report.absorbedSlots,
+        },
+      };
+    },
+
+    async getCoverOptions(id, { brandProcessId, date }) {
+      const { existing, snapshot, entries } = await loadRunValidationContext(id);
+      try {
+        return findCoverCandidatesForSlot({
+          year: existing.year,
+          month: existing.month,
+          entries,
+          ...snapshot,
+          brandProcessId,
+          date,
+        });
+      } catch (err) {
+        throw new AppError(
+          400,
+          err instanceof Error ? err.message : 'Unable to resolve cover options.',
+        );
+      }
     },
 
     async publishRun(id) {

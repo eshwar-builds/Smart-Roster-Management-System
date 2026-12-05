@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { Badge, Button, Card, inputClassName } from '../ui/primitives';
+import { ChangeResolutionPanel } from './ChangeResolutionPanel';
 import { ConflictDiagnosticsPanel } from './ConflictDiagnosticsPanel';
 import { EditRosterEntryModal } from './EditRosterEntryModal';
 import { RosterViewsHub } from './RosterViewsHub';
@@ -82,6 +83,7 @@ export function RosterGeneratorView({
   const [previewMode, setPreviewMode] = useState('coverage');
   const [selectedDate, setSelectedDate] = useState('');
   const [editTarget, setEditTarget] = useState(null);
+  const [selectedGapTarget, setSelectedGapTarget] = useState(null);
   const previewSectionRef = useRef(null);
 
   useEffect(() => {
@@ -251,6 +253,26 @@ export function RosterGeneratorView({
       );
     } else {
       onNotify(`Saved manual edit for ${result.editImpact.proposedEntry.date}.`);
+    }
+  }
+
+  async function handleChangeApplied(updatedRoster, report) {
+    setPublishBlockMessage('');
+    setActiveRoster(updatedRoster);
+    await onRefresh();
+    const gapCount = report.deficitSlots?.length ?? 0;
+    const absorbedCount = report.absorbedSlots?.length ?? 0;
+    if (gapCount > 0) {
+      onNotify(
+        `Applied change for ${report.affectedEmployee?.fullName ?? 'employee'}: ${gapCount} gap slot(s) need cover (${report.untouchedEmployeesCount} teammates preserved).`,
+        'warning',
+      );
+    } else if (absorbedCount > 0) {
+      onNotify(
+        `Applied change cleanly — remaining teammates absorbed all ${absorbedCount} slot(s) with zero new gaps!`,
+      );
+    } else {
+      onNotify('Applied mid-month roster change cleanly.');
     }
   }
 
@@ -537,6 +559,29 @@ export function RosterGeneratorView({
             brands={brands}
             employees={employees}
             onInspectDate={handleInspectDate}
+            onFindCover={(brandProcessId, date) =>
+              setSelectedGapTarget({
+                brandProcessId,
+                date,
+                _ts: Date.now(),
+              })
+            }
+          />
+
+          <ChangeResolutionPanel
+            roster={activeRoster}
+            employees={employees}
+            selectedGapTarget={selectedGapTarget}
+            onAssignCover={({ employeeId, date, brandProcessId }) =>
+              setEditTarget({
+                employeeId,
+                date,
+                suggestedBrandProcessId: brandProcessId,
+                allowEmployeeSwitch: false,
+              })
+            }
+            onRosterUpdated={handleChangeApplied}
+            onNotify={onNotify}
           />
 
           <div ref={previewSectionRef}>

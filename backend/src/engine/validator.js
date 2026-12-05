@@ -32,6 +32,41 @@ export function buildConflictSignature(conflict) {
 }
 
 /**
+ * Computes metric deltas and resolved vs. newly introduced conflicts between two validation passes.
+ */
+export function diffValidationStates(beforeValidation, afterValidation) {
+  const beforeMap = new Map(
+    beforeValidation.conflicts.map((cf) => [buildConflictSignature(cf), cf]),
+  );
+  const afterMap = new Map(
+    afterValidation.conflicts.map((cf) => [buildConflictSignature(cf), cf]),
+  );
+
+  const resolvedConflicts = beforeValidation.conflicts.filter(
+    (cf) => !afterMap.has(buildConflictSignature(cf)),
+  );
+  const introducedConflicts = afterValidation.conflicts.filter(
+    (cf) => !beforeMap.has(buildConflictSignature(cf)),
+  );
+
+  const b = beforeValidation.summary;
+  const a = afterValidation.summary;
+
+  return {
+    delta: {
+      coverageRateDiff: Math.round((a.coverageRate - b.coverageRate) * 10) / 10,
+      errorCountDiff: a.errorCount - b.errorCount,
+      warningCountDiff: a.warningCount - b.warningCount,
+      coveredSlotDiff: a.coveredSlotCount - b.coveredSlotCount,
+      understaffedSlotDiff: a.understaffedSlotCount - b.understaffedSlotCount,
+      uncoveredSlotDiff: a.uncoveredSlotCount - b.uncoveredSlotCount,
+    },
+    resolvedConflicts,
+    introducedConflicts,
+  };
+}
+
+/**
  * Validates any monthly roster (generated or manually edited) against all mandatory
  * constraints and soft preferences independently.
  * Pure domain function: zero Express, Prisma, or frontend dependencies.

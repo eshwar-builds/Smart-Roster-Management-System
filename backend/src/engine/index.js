@@ -11,3 +11,4 @@ export * from './generator.js';
 export * from './validator.js';
 export * from './views.js';
 export * from './editor.js';
+export * from './changes.js';

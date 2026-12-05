@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   FilterX,
   ShieldAlert,
+  UserPlus,
 } from 'lucide-react';
 import { Badge, Button, Card, inputClassName } from '../ui/primitives';
 
@@ -26,6 +27,7 @@ export function ConflictDiagnosticsPanel({
   brands = [],
   employees = [],
   onInspectDate,
+  onFindCover,
 }) {
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -243,22 +245,40 @@ export function ConflictDiagnosticsPanel({
                     )}
                   </div>
 
-                  {cf.date && onInspectDate && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() =>
-                        onInspectDate(
-                          cf.date,
-                          cf.employeeId,
-                          Boolean(cf.brandProcessId),
-                        )
-                      }
-                    >
-                      <CalendarSearch className="h-3.5 w-3.5" />
-                      Inspect Day
-                    </Button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {cf.date &&
+                      cf.brandProcessId &&
+                      (cf.category === 'UNCOVERED_PROCESS' ||
+                        cf.category === 'UNDERSTAFFED_PROCESS') &&
+                      onFindCover && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            onFindCover(cf.brandProcessId, cf.date)
+                          }
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          Find Cover
+                        </Button>
+                      )}
+                    {cf.date && onInspectDate && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          onInspectDate(
+                            cf.date,
+                            cf.employeeId,
+                            Boolean(cf.brandProcessId),
+                          )
+                        }
+                      >
+                        <CalendarSearch className="h-3.5 w-3.5" />
+                        Inspect Day
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 <p className="mt-1.5 font-semibold text-slate-900">{cf.title}</p>

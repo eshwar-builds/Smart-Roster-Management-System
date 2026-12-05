@@ -249,6 +249,20 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify(input),
       }),
+    previewChangeImpact: (id, input) =>
+      apiRequest(`/api/rosters/${id}/change-impact`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    applyChange: (id, input) =>
+      apiRequest(`/api/rosters/${id}/apply-change`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    getCoverOptions: (id, brandProcessId, date) =>
+      apiRequest(
+        `/api/rosters/${id}/cover-options?brandProcessId=${encodeURIComponent(brandProcessId)}&date=${encodeURIComponent(date)}`,
+      ),
     publish: (id) =>
       apiRequest(`/api/rosters/${id}/publish`, { method: 'POST' }),
     remove: (id) =>
