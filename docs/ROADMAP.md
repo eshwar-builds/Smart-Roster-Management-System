@@ -28,7 +28,7 @@
 | **5** | Deterministic Scheduling Engine & Monthly Roster Generation | Phase 4 | None (pure JavaScript engine + Vitest) | `DONE` |
 | **6** | Mandatory Constraint Validation & Conflict Detection Engine | Phase 5 | None (pure JavaScript validator + Supertest/Vitest) | `DONE` |
 | **7** | Multi-Level Roster Views (Company, Pod, Brand, Process, Employee) | Phase 6 | Recharts (coverage health & staffing charts) | `DONE` |
-| **8** | Manual Roster Editing & Real-Time Validation | Phase 6, 7 | None | `PENDING` |
+| **8** | Manual Roster Editing & Real-Time Validation | Phase 6, 7 | None | `DONE` |
 | **9** | Handling Changes & Coverage Gap Resolution Workflows | Phase 6, 8 | None | `PENDING` |
 | **10** | Full 30+ Sample Dataset, Edge-Case Testing & Requirement Audit | Phase 9 | Playwright (E2E suite) | `PENDING` |
 | **11** | UI Polish, Deployment (Vercel/Render/Neon), Docs & Submission | Phase 10 | None | `PENDING` |
@@ -97,7 +97,7 @@
 - **PDF Refs:** Sec. 3.E (`REQ-E6`)
 - **Deliverables:**
   - Interactive editing of employee daily roster cells and temporary/manual coverage assignments in roster views.
-  - Preview validation endpoint (`POST /api/rosters/:id/preview-edit`) and live save validation powered by `backend/src/engine/validator.ts` showing exact newly created or resolved conflicts before/on commit.
+  - Preview validation endpoint (`POST /api/rosters/:id/preview-edit`) and live save validation powered by `backend/src/engine/validator.js` showing exact newly created or resolved conflicts before/on commit.
 - **Testing Criteria:** Supertest + UI tests confirming manual edit to Weekly Off on a critical brand triggers immediate conflict warning, while adding cover resolves the conflict cleanly.
 
 ### Phase 9: Handling Changes & Coverage Gap Resolution Workflows

@@ -17,6 +17,21 @@ function buildEmptyCategoryCounts() {
 }
 
 /**
+ * Stable canonical key identifying a logical conflict across before/after validation passes.
+ */
+export function buildConflictSignature(conflict) {
+  return [
+    conflict.severity,
+    conflict.category,
+    conflict.date ?? '',
+    conflict.brandId ?? '',
+    conflict.brandProcessId ?? '',
+    conflict.employeeId ?? '',
+    conflict.title,
+  ].join('|');
+}
+
+/**
  * Validates any monthly roster (generated or manually edited) against all mandatory
  * constraints and soft preferences independently.
  * Pure domain function: zero Express, Prisma, or frontend dependencies.
@@ -67,15 +82,7 @@ export function validateRoster({
   const conflictKeys = new Set();
 
   function addConflict(conflict) {
-    const key = [
-      conflict.severity,
-      conflict.category,
-      conflict.date ?? '',
-      conflict.brandId ?? '',
-      conflict.brandProcessId ?? '',
-      conflict.employeeId ?? '',
-      conflict.title,
-    ].join('|');
+    const key = buildConflictSignature(conflict);
     if (conflictKeys.has(key)) return;
     conflictKeys.add(key);
     conflicts.push(conflict);
@@ -325,28 +332,30 @@ export function validateRoster({
 
         // 3e. Incompatible / overlapping shift windows across assigned working processes
         const workingBpIds = entry.assignedBrandProcessIds ?? [];
-        const activeAssignmentsOnDay = assignments.filter(
-          (a) =>
-            a.employeeId === emp.id &&
-            assignmentActiveOnDate(a, day.date) &&
-            workingBpIds.includes(a.brandProcessId),
+        const assignmentByBp = new Map(
+          assignments
+            .filter(
+              (a) => a.employeeId === emp.id && assignmentActiveOnDate(a, day.date),
+            )
+            .map((a) => [a.brandProcessId, a]),
         );
+        const scheduledOnDay = workingBpIds
+          .map((bpId) => {
+            const bp = bpById.get(bpId);
+            if (!bp) return null;
+            const asg = assignmentByBp.get(bpId);
+            const shift =
+              asg?.effectiveShift ?? asg?.shift ?? bp.shift ?? null;
+            return { bp, shift };
+          })
+          .filter(Boolean);
 
         let shiftConflictAdded = false;
-        for (let i = 0; i < activeAssignmentsOnDay.length && !shiftConflictAdded; i += 1) {
-          for (let j = i + 1; j < activeAssignmentsOnDay.length; j += 1) {
-            const bpA = bpById.get(activeAssignmentsOnDay[i].brandProcessId);
-            const bpB = bpById.get(activeAssignmentsOnDay[j].brandProcessId);
-            const shiftA =
-              activeAssignmentsOnDay[i].effectiveShift ??
-              activeAssignmentsOnDay[i].shift ??
-              bpA?.shift ??
-              null;
-            const shiftB =
-              activeAssignmentsOnDay[j].effectiveShift ??
-              activeAssignmentsOnDay[j].shift ??
-              bpB?.shift ??
-              null;
+        for (let i = 0; i < scheduledOnDay.length && !shiftConflictAdded; i += 1) {
+          for (let j = i + 1; j < scheduledOnDay.length; j += 1) {
+            const { bp: bpA, shift: shiftA } = scheduledOnDay[i];
+            const { bp: bpB, shift: shiftB } = scheduledOnDay[j];
+            if (bpA.id === bpB.id) continue;
 
             if (areShiftsIncompatible(shiftA, shiftB)) {
               const overlap = doShiftWindowsOverlap(shiftA, shiftB);

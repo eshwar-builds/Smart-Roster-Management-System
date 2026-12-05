@@ -183,6 +183,7 @@ export function EmployeeMonthMatrixTable({
   rows = [],
   showPod = false,
   onSelectDay,
+  onEditCell,
 }) {
   if (rows.length === 0) {
     return (
@@ -262,6 +263,8 @@ export function EmployeeMonthMatrixTable({
                     .map((p) => `${p.brandName}${p.processCode ? ` (${p.processCode})` : ''}`)
                     .join(', ');
                   const tooltip = `${cell.date} (${cell.weekdayLabel}) — ${meta.label}${
+                    cell.isManualOverride ? ' · Manual override' : ''
+                  }${
                     processNames ? ` · Covering: ${processNames}` : ''
                   }${cell.conflictCount > 0 ? ` · ${cell.conflictCount} conflict(s)` : ''}`;
 
@@ -269,9 +272,13 @@ export function EmployeeMonthMatrixTable({
                     <td key={cell.date} className="p-0.5 text-center">
                       <button
                         type="button"
-                        onClick={() => onSelectDay?.(cell.date, 'employees')}
+                        onClick={() =>
+                          onEditCell
+                            ? onEditCell({ employeeId: emp.id, date: cell.date })
+                            : onSelectDay?.(cell.date, 'employees')
+                        }
                         title={tooltip}
-                        className={`w-8 cursor-pointer rounded border py-1 font-mono text-[10px] font-semibold transition hover:opacity-80 ${
+                        className={`relative w-8 cursor-pointer rounded border py-1 font-mono text-[10px] font-semibold transition hover:opacity-80 ${
                           meta.cellClass
                         } ${
                           cell.conflictCount > 0
@@ -280,6 +287,12 @@ export function EmployeeMonthMatrixTable({
                         }`}
                       >
                         {meta.short}
+                        {cell.isManualOverride && (
+                          <span
+                            className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-indigo-600 ring-1 ring-white"
+                            aria-label="Manual edit"
+                          />
+                        )}
                       </button>
                     </td>
                   );

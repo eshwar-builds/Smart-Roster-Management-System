@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CalendarRange,
   CheckCircle2,
+  Pencil,
   Play,
   RefreshCw,
   Send,
@@ -12,6 +13,7 @@ import {
 import { api } from '../../lib/api';
 import { Badge, Button, Card, inputClassName } from '../ui/primitives';
 import { ConflictDiagnosticsPanel } from './ConflictDiagnosticsPanel';
+import { EditRosterEntryModal } from './EditRosterEntryModal';
 import { RosterViewsHub } from './RosterViewsHub';
 
 const MONTH_OPTIONS = [
@@ -79,6 +81,7 @@ export function RosterGeneratorView({
 
   const [previewMode, setPreviewMode] = useState('coverage');
   const [selectedDate, setSelectedDate] = useState('');
+  const [editTarget, setEditTarget] = useState(null);
   const previewSectionRef = useRef(null);
 
   useEffect(() => {
@@ -230,6 +233,25 @@ export function RosterGeneratorView({
 
   function handleInspectDate(date, _employeeId, hasBrandProcess) {
     jumpToDatePreview(date, hasBrandProcess ? 'coverage' : 'employees');
+  }
+
+  async function handleEditSaved(result) {
+    setPublishBlockMessage('');
+    setActiveRoster(result.roster);
+    await onRefresh();
+    const { delta, resolvedConflicts, introducedConflicts } = result.editImpact;
+    if (introducedConflicts.length > 0 && delta.errorCountDiff > 0) {
+      onNotify(
+        `Saved edit with ${introducedConflicts.length} new alert(s) (${result.roster.summary.errorCount} mandatory errors remaining).`,
+        'warning',
+      );
+    } else if (resolvedConflicts.length > 0) {
+      onNotify(
+        `Saved manual edit — resolved ${resolvedConflicts.length} conflict(s)!`,
+      );
+    } else {
+      onNotify(`Saved manual edit for ${result.editImpact.proposedEntry.date}.`);
+    }
   }
 
   const availableDates = useMemo(() => {
@@ -498,6 +520,14 @@ export function RosterGeneratorView({
           <RosterViewsHub
             activeRoster={activeRoster}
             onSelectDay={jumpToDatePreview}
+            onEditCell={({ employeeId, date }) =>
+              setEditTarget({
+                employeeId,
+                date,
+                suggestedBrandProcessId: null,
+                allowEmployeeSwitch: false,
+              })
+            }
             onNotify={onNotify}
           />
 
@@ -557,41 +587,69 @@ export function RosterGeneratorView({
                       <th className="px-3 py-2.5">Status</th>
                       <th className="px-3 py-2.5">Staffing</th>
                       <th className="px-3 py-2.5">Assigned Workers</th>
+                      <th className="px-3 py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {dayCoverages.map((cov) => (
-                      <tr key={cov.id} className="hover:bg-slate-50/70">
-                        <td className="px-3 py-2.5">
-                          <span className="font-medium text-slate-900">
-                            {cov.brandName}
-                          </span>{' '}
-                          <Badge tone="indigo" className="font-mono">
-                            {cov.processCode}
-                          </Badge>
-                        </td>
-                        <td className="px-3 py-2.5 text-xs text-slate-600">
-                          {cov.shiftName}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          {coverageBadge(cov.coverageStatus)}
-                        </td>
-                        <td className="px-3 py-2.5 text-xs text-slate-700">
-                          {cov.isOperatingDay
-                            ? `${cov.assignedStaff} / ${cov.requiredStaff} required`
-                            : 'Closed'}
-                        </td>
-                        <td className="px-3 py-2.5 text-xs text-slate-600">
-                          {cov.assignedEmployeeIds.length === 0
-                            ? cov.isOperatingDay
-                              ? 'None available'
-                              : '—'
-                            : cov.assignedEmployeeIds
-                                .map((id) => employeeNameById.get(id) ?? id)
-                                .join(', ')}
-                        </td>
-                      </tr>
-                    ))}
+                    {dayCoverages.map((cov) => {
+                      const hasGap =
+                        cov.isOperatingDay &&
+                        (cov.coverageStatus === 'UNCOVERED' ||
+                          cov.coverageStatus === 'UNDERSTAFFED');
+                      return (
+                        <tr key={cov.id} className="hover:bg-slate-50/70">
+                          <td className="px-3 py-2.5">
+                            <span className="font-medium text-slate-900">
+                              {cov.brandName}
+                            </span>{' '}
+                            <Badge tone="indigo" className="font-mono">
+                              {cov.processCode}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-slate-600">
+                            {cov.shiftName}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            {coverageBadge(cov.coverageStatus)}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-slate-700">
+                            {cov.isOperatingDay
+                              ? `${cov.assignedStaff} / ${cov.requiredStaff} required`
+                              : 'Closed'}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-slate-600">
+                            {cov.assignedEmployeeIds.length === 0
+                              ? cov.isOperatingDay
+                                ? 'None available'
+                                : '—'
+                              : cov.assignedEmployeeIds
+                                  .map((id) => employeeNameById.get(id) ?? id)
+                                  .join(', ')}
+                          </td>
+                          <td className="px-3 py-2.5 text-right">
+                            {hasGap ? (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  setEditTarget({
+                                    employeeId: '',
+                                    date: selectedDate,
+                                    suggestedBrandProcessId: cov.brandProcessId,
+                                    allowEmployeeSwitch: true,
+                                  })
+                                }
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                                Assign Cover
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -604,6 +662,7 @@ export function RosterGeneratorView({
                       <th className="px-3 py-2.5">Day Status</th>
                       <th className="px-3 py-2.5">Assigned Processes</th>
                       <th className="px-3 py-2.5">Notes</th>
+                      <th className="px-3 py-2.5 text-right">Edit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -616,6 +675,11 @@ export function RosterGeneratorView({
                           <span className="font-medium text-slate-900">
                             {entry.employee.fullName}
                           </span>
+                          {entry.isManualOverride && (
+                            <Badge tone="indigo" className="ml-1.5 text-[10px]">
+                              Manual
+                            </Badge>
+                          )}
                         </td>
                         <td className="px-3 py-2.5">
                           {dayStatusBadge(entry.dayStatus)}
@@ -636,6 +700,23 @@ export function RosterGeneratorView({
                         <td className="px-3 py-2.5 text-xs text-slate-600">
                           {entry.notes || '—'}
                         </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              setEditTarget({
+                                employeeId: entry.employeeId,
+                                date: selectedDate,
+                                suggestedBrandProcessId: null,
+                                allowEmployeeSwitch: false,
+                              })
+                            }
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -646,6 +727,17 @@ export function RosterGeneratorView({
           </div>
         </>
       )}
+
+      <EditRosterEntryModal
+        open={Boolean(editTarget)}
+        roster={activeRoster}
+        initialTarget={editTarget}
+        employees={employees}
+        brands={brands}
+        onClose={() => setEditTarget(null)}
+        onSaved={handleEditSaved}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

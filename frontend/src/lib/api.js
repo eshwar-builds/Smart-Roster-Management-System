@@ -239,6 +239,16 @@ export const api = {
       ),
     validate: (id) =>
       apiRequest(`/api/rosters/${id}/validate`, { method: 'POST' }),
+    previewEdit: (id, input) =>
+      apiRequest(`/api/rosters/${id}/preview-edit`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    updateEntry: (id, input) =>
+      apiRequest(`/api/rosters/${id}/entries`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
     publish: (id) =>
       apiRequest(`/api/rosters/${id}/publish`, { method: 'POST' }),
     remove: (id) =>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler } from '../utils/errors.js';
 import {
+  editRosterEntrySchema,
   generateRosterSchema,
   rosterViewsQuerySchema,
 } from '../validators/roster.schemas.js';
@@ -51,6 +52,26 @@ export function createRostersRouter(rostersService) {
       const id = paramString(req.params.id);
       const roster = await rostersService.validateRun(id);
       res.status(200).json({ data: roster });
+    }),
+  );
+
+  router.post(
+    '/:id/preview-edit',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      const body = parseBody(editRosterEntrySchema, req.body);
+      const preview = await rostersService.previewEdit(id, body);
+      res.status(200).json({ data: preview });
+    }),
+  );
+
+  router.patch(
+    '/:id/entries',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      const body = parseBody(editRosterEntrySchema, req.body);
+      const result = await rostersService.updateEntry(id, body);
+      res.status(200).json({ data: result });
     }),
   );
 

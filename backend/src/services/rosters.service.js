@@ -1,4 +1,5 @@
 import { CONFLICT_CATEGORIES, ROSTER_VIEW_LEVELS } from '../engine/constants.js';
+import { previewRosterEntryEdit } from '../engine/editor.js';
 import { generateMonthlyRoster } from '../engine/generator.js';
 import { validateRoster } from '../engine/validator.js';
 import { buildRosterViews } from '../engine/views.js';
@@ -298,7 +299,7 @@ export function createRostersService(prisma) {
     };
   }
 
-  async function runValidation(id) {
+  async function loadRunValidationContext(id) {
     const existing = await prisma.rosterRun.findUnique({
       where: { id },
       include: { entries: true },
@@ -317,6 +318,64 @@ export function createRostersService(prisma) {
       notes: e.notes,
     }));
 
+    return { existing, snapshot, entries };
+  }
+
+  function simulateEditContext({ existing, snapshot, entries }, editInput) {
+    const validEmployee = snapshot.employees.some(
+      (e) => e.id === editInput.employeeId,
+    );
+    if (!validEmployee) {
+      throw new AppError(400, 'Selected employee was not found.');
+    }
+
+    const validBpIds = new Set(
+      snapshot.brands.flatMap((b) =>
+        (b.brandProcesses ?? []).map((bp) => bp.id),
+      ),
+    );
+    for (const bpId of editInput.assignedBrandProcessIds ?? []) {
+      if (!validBpIds.has(bpId)) {
+        throw new AppError(400, `Unknown brand process id: ${bpId}`);
+      }
+    }
+
+    try {
+      return previewRosterEntryEdit({
+        year: existing.year,
+        month: existing.month,
+        entries,
+        ...snapshot,
+        edit: {
+          ...editInput,
+          isManualOverride: true,
+        },
+      });
+    } catch (err) {
+      throw new AppError(
+        400,
+        err instanceof Error ? err.message : 'Invalid roster entry edit.',
+      );
+    }
+  }
+
+  async function replaceValidationInTx(tx, id, validation, existingStatus) {
+    const nextStatus =
+      existingStatus === 'PUBLISHED' && validation.isPublishable
+        ? 'PUBLISHED'
+        : validation.status;
+    await tx.rosterConflict.deleteMany({ where: { rosterRunId: id } });
+    await tx.rosterCoverage.deleteMany({ where: { rosterRunId: id } });
+    await persistValidationOutputs(tx, id, validation);
+    await tx.rosterRun.update({
+      where: { id },
+      data: { status: nextStatus },
+    });
+  }
+
+  async function runValidation(id) {
+    const { existing, snapshot, entries } = await loadRunValidationContext(id);
+
     const validation = validateRoster({
       year: existing.year,
       month: existing.month,
@@ -324,21 +383,8 @@ export function createRostersService(prisma) {
       ...snapshot,
     });
 
-    const nextStatus =
-      existing.status === 'PUBLISHED' && validation.isPublishable
-        ? 'PUBLISHED'
-        : validation.status;
-
     await prisma.$transaction(
-      async (tx) => {
-        await tx.rosterConflict.deleteMany({ where: { rosterRunId: id } });
-        await tx.rosterCoverage.deleteMany({ where: { rosterRunId: id } });
-        await persistValidationOutputs(tx, id, validation);
-        await tx.rosterRun.update({
-          where: { id },
-          data: { status: nextStatus },
-        });
-      },
+      async (tx) => replaceValidationInTx(tx, id, validation, existing.status),
       { maxWait: 5000, timeout: 15000 },
     );
 
@@ -468,6 +514,76 @@ export function createRostersService(prisma) {
 
     async validateRun(id) {
       return runValidation(id);
+    },
+
+    async previewEdit(id, editInput) {
+      const ctx = await loadRunValidationContext(id);
+      const sim = simulateEditContext(ctx, editInput);
+      return {
+        proposedEntry: sim.proposedEntry,
+        before: sim.before,
+        after: {
+          status: sim.after.status,
+          isPublishable: sim.after.isPublishable,
+          summary: sim.after.summary,
+        },
+        delta: sim.delta,
+        resolvedConflicts: sim.resolvedConflicts,
+        introducedConflicts: sim.introducedConflicts,
+      };
+    },
+
+    async updateEntry(id, editInput) {
+      const ctx = await loadRunValidationContext(id);
+      const sim = simulateEditContext(ctx, editInput);
+      const entryDate = toUtcDate(sim.proposedEntry.date);
+
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.rosterEntry.upsert({
+            where: {
+              rosterRunId_employeeId_date: {
+                rosterRunId: id,
+                employeeId: sim.proposedEntry.employeeId,
+                date: entryDate,
+              },
+            },
+            update: {
+              dayStatus: sim.proposedEntry.dayStatus,
+              assignedBrandProcessIds: sim.proposedEntry.assignedBrandProcessIds,
+              isManualOverride: true,
+              notes: sim.proposedEntry.notes,
+            },
+            create: {
+              rosterRunId: id,
+              employeeId: sim.proposedEntry.employeeId,
+              date: entryDate,
+              dayStatus: sim.proposedEntry.dayStatus,
+              assignedBrandProcessIds: sim.proposedEntry.assignedBrandProcessIds,
+              isManualOverride: true,
+              notes: sim.proposedEntry.notes,
+            },
+          });
+
+          await replaceValidationInTx(
+            tx,
+            id,
+            sim.after,
+            ctx.existing.status,
+          );
+        },
+        { maxWait: 5000, timeout: 15000 },
+      );
+
+      return {
+        roster: await hydrateRosterRun(id),
+        editImpact: {
+          proposedEntry: sim.proposedEntry,
+          delta: sim.delta,
+          resolvedConflicts: sim.resolvedConflicts,
+          introducedConflicts: sim.introducedConflicts,
+        },
+      };
     },
 
     async publishRun(id) {

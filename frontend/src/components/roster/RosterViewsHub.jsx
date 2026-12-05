@@ -27,7 +27,7 @@ const VIEW_TABS = [
 
 const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function CompanyLevelView({ company, dates, onSelectDay }) {
+function CompanyLevelView({ company, dates, onSelectDay, onEditCell }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [conflictOnly, setConflictOnly] = useState(false);
 
@@ -115,12 +115,13 @@ function CompanyLevelView({ company, dates, onSelectDay }) {
         rows={filteredEmployees}
         showPod
         onSelectDay={onSelectDay}
+        onEditCell={onEditCell}
       />
     </div>
   );
 }
 
-function PodLevelView({ pod, dates, onSelectDay }) {
+function PodLevelView({ pod, dates, onSelectDay, onEditCell }) {
   const [selectedPodId, setSelectedPodId] = useState('ALL');
   const groups = pod?.groups ?? [];
 
@@ -200,6 +201,7 @@ function PodLevelView({ pod, dates, onSelectDay }) {
                 dates={dates}
                 rows={group.members}
                 onSelectDay={onSelectDay}
+                onEditCell={onEditCell}
               />
             )}
           </Card>
@@ -209,7 +211,7 @@ function PodLevelView({ pod, dates, onSelectDay }) {
   );
 }
 
-function BrandLevelView({ brand, dates, onSelectDay }) {
+function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
   const brandList = brand?.brands ?? [];
   const [selectedBrandId, setSelectedBrandId] = useState('');
 
@@ -343,6 +345,7 @@ function BrandLevelView({ brand, dates, onSelectDay }) {
           rows={activeBrand.assignedEmployees ?? []}
           showPod
           onSelectDay={onSelectDay}
+          onEditCell={onEditCell}
         />
       </div>
     </div>
@@ -452,7 +455,7 @@ function ProcessLevelView({ processData, dates, onSelectDay }) {
   );
 }
 
-function EmployeeLevelView({ employeeData, onSelectDay }) {
+function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
   const empList = employeeData?.employees ?? [];
   const [selectedEmpId, setSelectedEmpId] = useState('');
 
@@ -584,7 +587,11 @@ function EmployeeLevelView({ employeeData, onSelectDay }) {
               <button
                 key={cell.date}
                 type="button"
-                onClick={() => onSelectDay?.(cell.date, 'employees')}
+                onClick={() =>
+                  onEditCell
+                    ? onEditCell({ employeeId: activeEmp.id, date: cell.date })
+                    : onSelectDay?.(cell.date, 'employees')
+                }
                 className={`flex min-h-[92px] cursor-pointer flex-col justify-between rounded-lg border p-2 text-left transition hover:shadow-sm ${
                   cell.conflictCount > 0
                     ? 'border-rose-300 bg-rose-50/70'
@@ -598,7 +605,14 @@ function EmployeeLevelView({ employeeData, onSelectDay }) {
                       {cell.weekdayLabel}
                     </span>
                   </span>
-                  <Badge tone={meta.badgeTone}>{meta.short}</Badge>
+                  <div className="flex items-center gap-1">
+                    {cell.isManualOverride && (
+                      <Badge tone="indigo" className="text-[10px]">
+                        Manual
+                      </Badge>
+                    )}
+                    <Badge tone={meta.badgeTone}>{meta.short}</Badge>
+                  </div>
                 </div>
 
                 <div className="mt-1 space-y-0.5">
@@ -627,7 +641,12 @@ function EmployeeLevelView({ employeeData, onSelectDay }) {
   );
 }
 
-export function RosterViewsHub({ activeRoster, onSelectDay, onNotify }) {
+export function RosterViewsHub({
+  activeRoster,
+  onSelectDay,
+  onEditCell,
+  onNotify,
+}) {
   const [activeLevel, setActiveLevel] = useState('company');
   const [viewsData, setViewsData] = useState(null);
   const [loadingViews, setLoadingViews] = useState(false);
@@ -672,6 +691,8 @@ export function RosterViewsHub({ activeRoster, onSelectDay, onNotify }) {
     activeRoster?.updatedAt,
     activeRoster?.status,
     activeRoster?.summary?.errorCount,
+    activeRoster?.summary?.warningCount,
+    activeRoster?.summary?.coveredSlotCount,
     onNotify,
   ]);
 
@@ -683,8 +704,8 @@ export function RosterViewsHub({ activeRoster, onSelectDay, onNotify }) {
             Multi-Level Monthly Views ({activeRoster.label})
           </h3>
           <p className="text-xs text-slate-500">
-            Switch between Company, Pod, Brand, Process, and Employee schedules.
-            Click any day cell to inspect details below.
+            Click any employee schedule cell to edit and preview real-time impact,
+            or click a brand/process coverage cell to inspect that day below.
           </p>
         </div>
 
@@ -717,18 +738,21 @@ export function RosterViewsHub({ activeRoster, onSelectDay, onNotify }) {
           company={viewsData.company}
           dates={viewsData.dates}
           onSelectDay={onSelectDay}
+          onEditCell={onEditCell}
         />
       ) : activeLevel === 'pod' ? (
         <PodLevelView
           pod={viewsData.pod}
           dates={viewsData.dates}
           onSelectDay={onSelectDay}
+          onEditCell={onEditCell}
         />
       ) : activeLevel === 'brand' ? (
         <BrandLevelView
           brand={viewsData.brand}
           dates={viewsData.dates}
           onSelectDay={onSelectDay}
+          onEditCell={onEditCell}
         />
       ) : activeLevel === 'process' ? (
         <ProcessLevelView
@@ -740,6 +764,7 @@ export function RosterViewsHub({ activeRoster, onSelectDay, onNotify }) {
         <EmployeeLevelView
           employeeData={viewsData.employee}
           onSelectDay={onSelectDay}
+          onEditCell={onEditCell}
         />
       )}
     </Card>
