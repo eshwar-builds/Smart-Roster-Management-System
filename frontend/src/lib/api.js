@@ -222,4 +222,16 @@ export const api = {
     remove: (id) =>
       apiRequest(`/api/assignments/${id}`, { method: 'DELETE' }),
   },
+
+  rosters: {
+    list: () => apiRequest('/api/rosters'),
+    generate: (input) =>
+      apiRequest('/api/rosters/generate', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    getById: (id) => apiRequest(`/api/rosters/${id}`),
+    remove: (id) =>
+      apiRequest(`/api/rosters/${id}`, { method: 'DELETE' }),
+  },
 };

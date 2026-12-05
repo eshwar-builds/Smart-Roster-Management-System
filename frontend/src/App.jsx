@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Briefcase,
   CalendarDays,
+  CalendarRange,
   CheckCircle2,
   Database,
   Link2,
@@ -14,6 +15,7 @@ import { AssignmentsView } from './components/management/AssignmentsView';
 import { BrandsProcessesView } from './components/management/BrandsProcessesView';
 import { TeamManagementView } from './components/management/TeamManagementView';
 import { WorkingRulesView } from './components/management/WorkingRulesView';
+import { RosterGeneratorView } from './components/roster/RosterGeneratorView';
 import { Badge, Button, Card } from './components/ui/primitives';
 import { api } from './lib/api';
 
@@ -28,6 +30,7 @@ export function App() {
   const [assignments, setAssignments] = useState([]);
   const [holidays, setHolidays] = useState([]);
   const [leaves, setLeaves] = useState([]);
+  const [rosters, setRosters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState(null);
 
@@ -47,6 +50,7 @@ export function App() {
         assignmentsRes,
         holidaysRes,
         leavesRes,
+        rostersRes,
       ] = await Promise.all([
         api.health(),
         api.pods.list(),
@@ -57,6 +61,7 @@ export function App() {
         api.assignments.list(),
         api.holidays.list(),
         api.leaves.list(),
+        api.rosters.list(),
       ]);
 
       setHealth(healthRes);
@@ -68,6 +73,7 @@ export function App() {
       setAssignments(assignmentsRes);
       setHolidays(holidaysRes);
       setLeaves(leavesRes);
+      setRosters(rostersRes);
     } catch (err) {
       setHealth(null);
       const rawMessage =
@@ -258,6 +264,14 @@ export function App() {
             <CalendarDays className="h-4 w-4" />
             Working Rules &amp; Leaves
           </Button>
+          <Button
+            variant={activeTab === 'roster' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setActiveTab('roster')}
+          >
+            <CalendarRange className="h-4 w-4" />
+            Monthly Roster ({rosters.length})
+          </Button>
         </nav>
 
         {loading ? (
@@ -288,12 +302,20 @@ export function App() {
             onRefresh={refreshAll}
             onNotify={notify}
           />
-        ) : (
+        ) : activeTab === 'rules' ? (
           <WorkingRulesView
             brands={brands}
             employees={employees}
             holidays={holidays}
             leaves={leaves}
+            onRefresh={refreshAll}
+            onNotify={notify}
+          />
+        ) : (
+          <RosterGeneratorView
+            rosters={rosters}
+            brands={brands}
+            employees={employees}
             onRefresh={refreshAll}
             onNotify={notify}
           />

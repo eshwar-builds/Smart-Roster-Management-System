@@ -8,6 +8,7 @@ import { createHolidaysRouter } from './routes/holidays.routes.js';
 import { createLeavesRouter } from './routes/leaves.routes.js';
 import { createPodsRouter } from './routes/pods.routes.js';
 import { createProcessesRouter } from './routes/processes.routes.js';
+import { createRostersRouter } from './routes/rosters.routes.js';
 import { createShiftsRouter } from './routes/shifts.routes.js';
 import { AppError, mapPrismaError } from './utils/errors.js';
 
@@ -63,6 +64,9 @@ export function createApp(deps) {
     }
     if (deps.services.leaves) {
       app.use('/api/leaves', createLeavesRouter(deps.services.leaves));
+    }
+    if (deps.services.rosters) {
+      app.use('/api/rosters', createRostersRouter(deps.services.rosters));
     }
   }
 

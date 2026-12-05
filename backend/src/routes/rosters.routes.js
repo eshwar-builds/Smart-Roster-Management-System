@@ -1,0 +1,45 @@
+import { Router } from 'express';
+import { asyncHandler } from '../utils/errors.js';
+import { generateRosterSchema } from '../validators/roster.schemas.js';
+import { paramString, parseBody } from './routeHelpers.js';
+
+export function createRostersRouter(rostersService) {
+  const router = Router();
+
+  router.get(
+    '/',
+    asyncHandler(async (_req, res) => {
+      const runs = await rostersService.list();
+      res.status(200).json({ data: runs });
+    }),
+  );
+
+  router.post(
+    '/generate',
+    asyncHandler(async (req, res) => {
+      const body = parseBody(generateRosterSchema, req.body);
+      const roster = await rostersService.generate(body);
+      res.status(201).json({ data: roster });
+    }),
+  );
+
+  router.get(
+    '/:id',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      const roster = await rostersService.getById(id);
+      res.status(200).json({ data: roster });
+    }),
+  );
+
+  router.delete(
+    '/:id',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      await rostersService.remove(id);
+      res.status(204).send();
+    }),
+  );
+
+  return router;
+}

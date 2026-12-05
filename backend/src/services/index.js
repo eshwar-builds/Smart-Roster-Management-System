@@ -5,10 +5,11 @@ import { createHolidaysService } from './holidays.service.js';
 import { createLeavesService } from './leaves.service.js';
 import { createPodsService } from './pods.service.js';
 import { createProcessesService } from './processes.service.js';
+import { createRostersService } from './rosters.service.js';
 import { createShiftsService } from './shifts.service.js';
 
 /**
- * Instantiates Prisma-backed management services for all team, rule, holiday, and leave resources.
+ * Instantiates Prisma-backed management services for all team, rule, holiday, leave, and roster resources.
  */
 export function createPrismaManagementServices(prisma) {
   return {
@@ -20,5 +21,6 @@ export function createPrismaManagementServices(prisma) {
     assignments: createAssignmentsService(prisma),
     holidays: createHolidaysService(prisma),
     leaves: createLeavesService(prisma),
+    rosters: createRostersService(prisma),
   };
 }
