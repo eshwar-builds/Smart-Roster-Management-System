@@ -12,6 +12,7 @@ import {
 import { api } from '../../lib/api';
 import { Badge, Button, Card, inputClassName } from '../ui/primitives';
 import { ConflictDiagnosticsPanel } from './ConflictDiagnosticsPanel';
+import { RosterViewsHub } from './RosterViewsHub';
 
 const MONTH_OPTIONS = [
   { value: 1, label: 'January' },
@@ -218,13 +219,17 @@ export function RosterGeneratorView({
     }
   }
 
-  function handleInspectDate(date, _employeeId, hasBrandProcess) {
+  function jumpToDatePreview(date, targetMode) {
     setSelectedDate(date);
-    setPreviewMode(hasBrandProcess ? 'coverage' : 'employees');
+    setPreviewMode(targetMode);
     previewSectionRef.current?.scrollIntoView({
       behavior: 'smooth',
       block: 'start',
     });
+  }
+
+  function handleInspectDate(date, _employeeId, hasBrandProcess) {
+    jumpToDatePreview(date, hasBrandProcess ? 'coverage' : 'employees');
   }
 
   const availableDates = useMemo(() => {
@@ -489,6 +494,12 @@ export function RosterGeneratorView({
               </p>
             </Card>
           </div>
+
+          <RosterViewsHub
+            activeRoster={activeRoster}
+            onSelectDay={jumpToDatePreview}
+            onNotify={onNotify}
+          />
 
           <ConflictDiagnosticsPanel
             conflicts={activeRoster.conflicts ?? []}

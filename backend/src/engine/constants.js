@@ -50,3 +50,11 @@ export const CONFLICT_CATEGORIES = Object.freeze([
   'PREFERENCE_OVERRIDDEN',
   'CONSECUTIVE_DAYS_EXCEEDED',
 ]);
+
+export const ROSTER_VIEW_LEVELS = Object.freeze([
+  'company',
+  'pod',
+  'brand',
+  'process',
+  'employee',
+]);

@@ -52,4 +52,5 @@ This system helps an operations manager plan, generate, validate, and manage mon
 | Phase 4 | Working calendars, weekly offs, holidays, leaves & comp-offs | Done |
 | Phase 5 | Deterministic scheduling engine & monthly roster generation | Done |
 | Phase 6 | Mandatory constraint validation & conflict detection engine | Done |
-| Phase 7 | Multi-level roster views (Company, Pod, Brand, Process, Employee) | Next |
+| Phase 7 | Multi-level roster views (Company, Pod, Brand, Process, Employee) | Done |
+| Phase 8 | Manual roster editing & real-time validation | Next |

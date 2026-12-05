@@ -231,6 +231,12 @@ export const api = {
         body: JSON.stringify(input),
       }),
     getById: (id) => apiRequest(`/api/rosters/${id}`),
+    getViews: (id, level) =>
+      apiRequest(
+        level
+          ? `/api/rosters/${id}/views?level=${encodeURIComponent(level)}`
+          : `/api/rosters/${id}/views`,
+      ),
     validate: (id) =>
       apiRequest(`/api/rosters/${id}/validate`, { method: 'POST' }),
     publish: (id) =>

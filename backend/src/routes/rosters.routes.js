@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { asyncHandler } from '../utils/errors.js';
-import { generateRosterSchema } from '../validators/roster.schemas.js';
+import {
+  generateRosterSchema,
+  rosterViewsQuerySchema,
+} from '../validators/roster.schemas.js';
 import { paramString, parseBody } from './routeHelpers.js';
 
 export function createRostersRouter(rostersService) {
@@ -20,6 +23,16 @@ export function createRostersRouter(rostersService) {
       const body = parseBody(generateRosterSchema, req.body);
       const roster = await rostersService.generate(body);
       res.status(201).json({ data: roster });
+    }),
+  );
+
+  router.get(
+    '/:id/views',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      const query = parseBody(rosterViewsQuerySchema, req.query ?? {});
+      const views = await rostersService.getViews(id, query.level ?? null);
+      res.status(200).json({ data: views });
     }),
   );
 

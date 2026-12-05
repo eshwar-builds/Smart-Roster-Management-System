@@ -1,6 +1,7 @@
-import { CONFLICT_CATEGORIES } from '../engine/constants.js';
+import { CONFLICT_CATEGORIES, ROSTER_VIEW_LEVELS } from '../engine/constants.js';
 import { generateMonthlyRoster } from '../engine/generator.js';
 import { validateRoster } from '../engine/validator.js';
+import { buildRosterViews } from '../engine/views.js';
 import { toIsoDate, toUtcDate } from '../utils/dateUtils.js';
 import { AppError } from '../utils/errors.js';
 
@@ -364,6 +365,34 @@ export function createRostersService(prisma) {
 
     async getById(id) {
       return hydrateRosterRun(id);
+    },
+
+    async getViews(id, level = null) {
+      if (level && !ROSTER_VIEW_LEVELS.includes(level)) {
+        throw new AppError(400, `Invalid roster view level: ${level}`);
+      }
+      const [roster, snapshot, pods, processes] = await Promise.all([
+        hydrateRosterRun(id),
+        loadOperationalSnapshot(),
+        prisma.pod.findMany({
+          include: {
+            podLead: {
+              select: { id: true, employeeCode: true, fullName: true },
+            },
+          },
+          orderBy: { name: 'asc' },
+        }),
+        prisma.process.findMany({ orderBy: { code: 'asc' } }),
+      ]);
+      return buildRosterViews({
+        roster,
+        pods,
+        employees: snapshot.employees,
+        brands: snapshot.brands,
+        processes,
+        assignments: snapshot.assignments,
+        level: level ?? null,
+      });
     },
 
     async generate({ year, month }) {
