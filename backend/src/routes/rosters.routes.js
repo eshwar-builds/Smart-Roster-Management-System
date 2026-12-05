@@ -32,6 +32,24 @@ export function createRostersRouter(rostersService) {
     }),
   );
 
+  router.post(
+    '/:id/validate',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      const roster = await rostersService.validateRun(id);
+      res.status(200).json({ data: roster });
+    }),
+  );
+
+  router.post(
+    '/:id/publish',
+    asyncHandler(async (req, res) => {
+      const id = paramString(req.params.id);
+      const roster = await rostersService.publishRun(id);
+      res.status(200).json({ data: roster });
+    }),
+  );
+
   router.delete(
     '/:id',
     asyncHandler(async (req, res) => {

@@ -231,6 +231,10 @@ export const api = {
         body: JSON.stringify(input),
       }),
     getById: (id) => apiRequest(`/api/rosters/${id}`),
+    validate: (id) =>
+      apiRequest(`/api/rosters/${id}/validate`, { method: 'POST' }),
+    publish: (id) =>
+      apiRequest(`/api/rosters/${id}/publish`, { method: 'POST' }),
     remove: (id) =>
       apiRequest(`/api/rosters/${id}`, { method: 'DELETE' }),
   },

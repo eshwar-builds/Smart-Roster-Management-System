@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CalendarRange,
   CheckCircle2,
   Play,
-  ShieldAlert,
+  RefreshCw,
+  Send,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { Badge, Button, Card, inputClassName } from '../ui/primitives';
+import { ConflictDiagnosticsPanel } from './ConflictDiagnosticsPanel';
 
 const MONTH_OPTIONS = [
   { value: 1, label: 'January' },
@@ -68,15 +72,19 @@ export function RosterGeneratorView({
   const [selectedRunId, setSelectedRunId] = useState('');
   const [activeRoster, setActiveRoster] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [validating, setValidating] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishBlockMessage, setPublishBlockMessage] = useState('');
 
-  const [conflictFilter, setConflictFilter] = useState('ALL');
   const [previewMode, setPreviewMode] = useState('coverage');
   const [selectedDate, setSelectedDate] = useState('');
+  const previewSectionRef = useRef(null);
 
   useEffect(() => {
     if (rosters.length === 0) {
       setSelectedRunId('');
       setActiveRoster(null);
+      setPublishBlockMessage('');
       return;
     }
     const exists = rosters.some((r) => r.id === selectedRunId);
@@ -87,6 +95,7 @@ export function RosterGeneratorView({
 
   async function loadRosterDetail(id) {
     setSelectedRunId(id);
+    setPublishBlockMessage('');
     setLoadingDetail(true);
     try {
       const detail = await api.rosters.getById(id);
@@ -106,6 +115,7 @@ export function RosterGeneratorView({
   async function handleGenerate(e) {
     e.preventDefault();
     setGenerating(true);
+    setPublishBlockMessage('');
     try {
       const generated = await api.rosters.generate({
         year: Number(year),
@@ -138,6 +148,56 @@ export function RosterGeneratorView({
     }
   }
 
+  async function handleValidateRoster() {
+    if (!activeRoster) return;
+    setValidating(true);
+    setPublishBlockMessage('');
+    try {
+      const validated = await api.rosters.validate(activeRoster.id);
+      await onRefresh();
+      setActiveRoster(validated);
+      if (validated.summary.errorCount > 0) {
+        onNotify(
+          `Re-validated ${validated.label}: ${validated.summary.errorCount} mandatory error(s) found.`,
+          'warning',
+        );
+      } else {
+        onNotify(
+          `Re-validated ${validated.label}: zero mandatory errors — ready to publish.`,
+        );
+      }
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Failed to validate roster',
+        'error',
+      );
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function handlePublishRoster() {
+    if (!activeRoster) return;
+    setPublishing(true);
+    setPublishBlockMessage('');
+    try {
+      const published = await api.rosters.publish(activeRoster.id);
+      await onRefresh();
+      setActiveRoster(published);
+      onNotify(`Published ${published.label} (v${published.version})!`);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Cannot publish roster while errors remain.';
+      setPublishBlockMessage(message);
+      onNotify(message, 'error');
+      await onRefresh();
+      const fresh = await api.rosters.getById(activeRoster.id);
+      setActiveRoster(fresh);
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   async function handleDeleteRun(run) {
     if (!window.confirm(`Delete generated roster "${run.label}" (v${run.version})?`)) {
       return;
@@ -156,6 +216,15 @@ export function RosterGeneratorView({
         'error',
       );
     }
+  }
+
+  function handleInspectDate(date, _employeeId, hasBrandProcess) {
+    setSelectedDate(date);
+    setPreviewMode(hasBrandProcess ? 'coverage' : 'employees');
+    previewSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   }
 
   const availableDates = useMemo(() => {
@@ -181,17 +250,6 @@ export function RosterGeneratorView({
     () => new Map(employees.map((e) => [e.id, `${e.fullName} (${e.employeeCode})`])),
     [employees],
   );
-
-  const filteredConflicts = useMemo(() => {
-    const list = activeRoster?.conflicts ?? [];
-    if (conflictFilter === 'ERROR') {
-      return list.filter((c) => c.severity === 'ERROR');
-    }
-    if (conflictFilter === 'WARNING') {
-      return list.filter((c) => c.severity === 'WARNING');
-    }
-    return list;
-  }, [activeRoster, conflictFilter]);
 
   const dayCoverages = useMemo(() => {
     if (!activeRoster || !selectedDate) return [];
@@ -282,9 +340,17 @@ export function RosterGeneratorView({
                     {run.label} (v{run.version})
                   </button>
                   <Badge
-                    tone={run.summary.errorCount > 0 ? 'amber' : 'emerald'}
+                    tone={
+                      run.status === 'PUBLISHED'
+                        ? 'indigo'
+                        : run.summary.errorCount > 0
+                          ? 'amber'
+                          : 'emerald'
+                    }
                   >
-                    {run.summary.coverageRate}%
+                    {run.status === 'PUBLISHED'
+                      ? 'Published'
+                      : `${run.summary.coverageRate}%`}
                   </Badge>
                   <button
                     type="button"
@@ -312,6 +378,70 @@ export function RosterGeneratorView({
         </Card>
       ) : (
         <>
+          <Card className="p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900">
+                  {activeRoster.label} (v{activeRoster.version})
+                </span>
+                {activeRoster.status === 'PUBLISHED' ? (
+                  <Badge tone="emerald">Published</Badge>
+                ) : activeRoster.isPublishable ? (
+                  <Badge tone="indigo">Validated · Ready to Publish</Badge>
+                ) : (
+                  <Badge tone="rose">
+                    Blocked · {activeRoster.summary.errorCount} Mandatory Error(s)
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={validating || publishing}
+                  onClick={() => void handleValidateRoster()}
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${validating ? 'animate-spin' : ''}`}
+                  />
+                  {validating ? 'Re-Validating...' : 'Re-Validate Roster'}
+                </Button>
+
+                {activeRoster.status === 'PUBLISHED' ? (
+                  <Button size="sm" variant="secondary" disabled>
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    Published
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant={activeRoster.isPublishable ? 'primary' : 'secondary'}
+                    disabled={publishing || validating}
+                    onClick={() => void handlePublishRoster()}
+                  >
+                    {activeRoster.isPublishable ? (
+                      <Send className="h-3.5 w-3.5" />
+                    ) : (
+                      <ShieldCheck className="h-3.5 w-3.5 text-rose-600" />
+                    )}
+                    {publishing ? 'Publishing...' : 'Publish Roster'}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {publishBlockMessage && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <span>{publishBlockMessage}</span>
+              </div>
+            )}
+          </Card>
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Card className="p-4">
               <p className="text-xs font-medium text-slate-500">
@@ -360,72 +490,15 @@ export function RosterGeneratorView({
             </Card>
           </div>
 
-          <Card className="p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  {activeRoster.conflicts.length > 0 ? (
-                    <ShieldAlert className="h-4 w-4 text-rose-600" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  )}
-                  Detected Conflicts &amp; Schedule Alerts ({activeRoster.conflicts.length})
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Hard gaps (uncovered brands, leave conflicts, shift overlaps) never stay hidden.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {['ALL', 'ERROR', 'WARNING'].map((lvl) => (
-                  <Button
-                    key={lvl}
-                    size="sm"
-                    variant={conflictFilter === lvl ? 'primary' : 'secondary'}
-                    onClick={() => setConflictFilter(lvl)}
-                  >
-                    {lvl === 'ALL'
-                      ? `All (${activeRoster.conflicts.length})`
-                      : lvl === 'ERROR'
-                        ? `Errors (${activeRoster.summary.errorCount})`
-                        : `Warnings (${activeRoster.summary.warningCount})`}
-                  </Button>
-                ))}
-              </div>
-            </div>
+          <ConflictDiagnosticsPanel
+            conflicts={activeRoster.conflicts ?? []}
+            summary={activeRoster.summary ?? {}}
+            brands={brands}
+            employees={employees}
+            onInspectDate={handleInspectDate}
+          />
 
-            {filteredConflicts.length === 0 ? (
-              <p className="rounded-lg bg-emerald-50 px-3 py-3 text-xs text-emerald-800">
-                No conflicts match this filter.
-              </p>
-            ) : (
-              <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-                {filteredConflicts.map((cf) => (
-                  <div
-                    key={cf.id}
-                    className={`rounded-lg border px-3 py-2 text-xs ${
-                      cf.severity === 'ERROR'
-                        ? 'border-rose-200 bg-rose-50/70 text-rose-950'
-                        : 'border-amber-200 bg-amber-50/70 text-amber-950'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-2 font-semibold">
-                      <Badge tone={cf.severity === 'ERROR' ? 'rose' : 'amber'}>
-                        {cf.severity}
-                      </Badge>
-                      <span>{cf.title}</span>
-                    </div>
-                    <p className="mt-1 text-slate-700">{cf.explanation}</p>
-                    {cf.suggestedAction && (
-                      <p className="mt-0.5 text-slate-500">
-                        Suggested: {cf.suggestedAction}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
+          <div ref={previewSectionRef}>
           <Card className="p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -559,6 +632,7 @@ export function RosterGeneratorView({
               </div>
             )}
           </Card>
+          </div>
         </>
       )}
     </div>

@@ -1,6 +1,18 @@
+import { CONFLICT_CATEGORIES } from '../engine/constants.js';
 import { generateMonthlyRoster } from '../engine/generator.js';
+import { validateRoster } from '../engine/validator.js';
 import { toIsoDate, toUtcDate } from '../utils/dateUtils.js';
 import { AppError } from '../utils/errors.js';
+
+function buildCategoryCounts(conflicts = []) {
+  const counts = Object.fromEntries(CONFLICT_CATEGORIES.map((cat) => [cat, 0]));
+  for (const cf of conflicts) {
+    if (counts[cf.category] !== undefined) {
+      counts[cf.category] += 1;
+    }
+  }
+  return counts;
+}
 
 function summarizeRun(runRow, coverages = [], conflicts = []) {
   const operatingCoverages = coverages.filter((c) => c.isOperatingDay);
@@ -15,6 +27,7 @@ function summarizeRun(runRow, coverages = [], conflicts = []) {
   ).length;
   const errorCount = conflicts.filter((c) => c.severity === 'ERROR').length;
   const warningCount = conflicts.filter((c) => c.severity === 'WARNING').length;
+  const isPublishable = errorCount === 0;
 
   return {
     id: runRow.id,
@@ -22,6 +35,7 @@ function summarizeRun(runRow, coverages = [], conflicts = []) {
     month: runRow.month,
     label: runRow.label,
     status: runRow.status,
+    isPublishable,
     version: runRow.version,
     generatedAt: runRow.generatedAt,
     updatedAt: runRow.updatedAt,
@@ -32,12 +46,48 @@ function summarizeRun(runRow, coverages = [], conflicts = []) {
       uncoveredSlotCount,
       errorCount,
       warningCount,
+      byCategory: buildCategoryCounts(conflicts),
       coverageRate:
         operatingCoverages.length > 0
           ? Math.round((coveredSlotCount / operatingCoverages.length) * 1000) / 10
           : 100,
     },
   };
+}
+
+async function persistValidationOutputs(tx, rosterRunId, { coverages = [], conflicts = [] }) {
+  if (coverages.length > 0) {
+    await tx.rosterCoverage.createMany({
+      data: coverages.map((c) => ({
+        rosterRunId,
+        brandId: c.brandId,
+        brandProcessId: c.brandProcessId,
+        date: toUtcDate(c.date),
+        isOperatingDay: c.isOperatingDay,
+        requiredStaff: c.requiredStaff,
+        assignedStaff: c.assignedStaff,
+        coverageStatus: c.coverageStatus,
+        assignedEmployeeIds: c.assignedEmployeeIds,
+      })),
+    });
+  }
+
+  if (conflicts.length > 0) {
+    await tx.rosterConflict.createMany({
+      data: conflicts.map((cf) => ({
+        rosterRunId,
+        severity: cf.severity,
+        category: cf.category,
+        date: cf.date ? toUtcDate(cf.date) : null,
+        brandId: cf.brandId ?? null,
+        brandProcessId: cf.brandProcessId ?? null,
+        employeeId: cf.employeeId ?? null,
+        title: cf.title,
+        explanation: cf.explanation,
+        suggestedAction: cf.suggestedAction ?? null,
+      })),
+    });
+  }
 }
 
 /**
@@ -247,6 +297,53 @@ export function createRostersService(prisma) {
     };
   }
 
+  async function runValidation(id) {
+    const existing = await prisma.rosterRun.findUnique({
+      where: { id },
+      include: { entries: true },
+    });
+    if (!existing) {
+      throw new AppError(404, 'Roster run not found.');
+    }
+
+    const snapshot = await loadOperationalSnapshot();
+    const entries = existing.entries.map((e) => ({
+      employeeId: e.employeeId,
+      date: toIsoDate(e.date),
+      dayStatus: e.dayStatus,
+      assignedBrandProcessIds: e.assignedBrandProcessIds,
+      isManualOverride: e.isManualOverride,
+      notes: e.notes,
+    }));
+
+    const validation = validateRoster({
+      year: existing.year,
+      month: existing.month,
+      entries,
+      ...snapshot,
+    });
+
+    const nextStatus =
+      existing.status === 'PUBLISHED' && validation.isPublishable
+        ? 'PUBLISHED'
+        : validation.status;
+
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.rosterConflict.deleteMany({ where: { rosterRunId: id } });
+        await tx.rosterCoverage.deleteMany({ where: { rosterRunId: id } });
+        await persistValidationOutputs(tx, id, validation);
+        await tx.rosterRun.update({
+          where: { id },
+          data: { status: nextStatus },
+        });
+      },
+      { maxWait: 5000, timeout: 15000 },
+    );
+
+    return hydrateRosterRun(id);
+  }
+
   return {
     async list() {
       const runs = await prisma.rosterRun.findMany({
@@ -255,7 +352,7 @@ export function createRostersService(prisma) {
             select: { isOperatingDay: true, coverageStatus: true },
           },
           conflicts: {
-            select: { severity: true },
+            select: { severity: true, category: true },
           },
         },
         orderBy: [{ year: 'desc' }, { month: 'desc' }],
@@ -331,44 +428,38 @@ export function createRostersService(prisma) {
           });
         }
 
-        if (generated.coverages.length > 0) {
-          await tx.rosterCoverage.createMany({
-            data: generated.coverages.map((c) => ({
-              rosterRunId: targetRunId,
-              brandId: c.brandId,
-              brandProcessId: c.brandProcessId,
-              date: toUtcDate(c.date),
-              isOperatingDay: c.isOperatingDay,
-              requiredStaff: c.requiredStaff,
-              assignedStaff: c.assignedStaff,
-              coverageStatus: c.coverageStatus,
-              assignedEmployeeIds: c.assignedEmployeeIds,
-            })),
-          });
-        }
-
-        if (generated.conflicts.length > 0) {
-          await tx.rosterConflict.createMany({
-            data: generated.conflicts.map((cf) => ({
-              rosterRunId: targetRunId,
-              severity: cf.severity,
-              category: cf.category,
-              date: cf.date ? toUtcDate(cf.date) : null,
-              brandId: cf.brandId ?? null,
-              brandProcessId: cf.brandProcessId ?? null,
-              employeeId: cf.employeeId ?? null,
-              title: cf.title,
-              explanation: cf.explanation,
-              suggestedAction: cf.suggestedAction ?? null,
-            })),
-          });
-        }
+        await persistValidationOutputs(tx, targetRunId, generated);
 
         return targetRunId;
       },
       { maxWait: 5000, timeout: 15000 });
 
       return hydrateRosterRun(runId);
+    },
+
+    async validateRun(id) {
+      return runValidation(id);
+    },
+
+    async publishRun(id) {
+      const validated = await runValidation(id);
+      if (!validated.isPublishable || validated.summary.errorCount > 0) {
+        throw new AppError(
+          409,
+          `Cannot publish ${validated.label}: ${validated.summary.errorCount} mandatory error(s) still remain.`,
+          {
+            errorCount: validated.summary.errorCount,
+            byCategory: validated.summary.byCategory,
+          },
+        );
+      }
+
+      await prisma.rosterRun.update({
+        where: { id },
+        data: { status: 'PUBLISHED' },
+      });
+
+      return hydrateRosterRun(id);
     },
 
     async remove(id) {

@@ -26,7 +26,7 @@
 | **3** | Employee, Brand, Process, Pod & Assignment Management | Phase 2 | Supertest, clsx/tailwind-merge, Lucide React | `DONE` |
 | **4** | Working Calendars, Availability, Weekly Offs, Holidays, Leaves & Comp-Offs | Phase 3 | None (reuse Zod/Lucide) | `DONE` |
 | **5** | Deterministic Scheduling Engine & Monthly Roster Generation | Phase 4 | None (pure JavaScript engine + Vitest) | `DONE` |
-| **6** | Mandatory Constraint Validation & Conflict Detection Engine | Phase 5 | None (pure JavaScript validator + Supertest/Vitest) | `PENDING` |
+| **6** | Mandatory Constraint Validation & Conflict Detection Engine | Phase 5 | None (pure JavaScript validator + Supertest/Vitest) | `DONE` |
 | **7** | Multi-Level Roster Views (Company, Pod, Brand, Process, Employee) | Phase 6 | Recharts (coverage health & staffing charts) | `PENDING` |
 | **8** | Manual Roster Editing & Real-Time Validation | Phase 6, 7 | None | `PENDING` |
 | **9** | Handling Changes & Coverage Gap Resolution Workflows | Phase 6, 8 | None | `PENDING` |
