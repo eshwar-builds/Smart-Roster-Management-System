@@ -8,10 +8,12 @@ node_modules/
 backend/.env
 frontend/.env
 
-# Build outputs
+# Build & test outputs
 dist/
 build/
 coverage/
+playwright-report/
+test-results/
 .vite/
 *.tsbuildinfo
 

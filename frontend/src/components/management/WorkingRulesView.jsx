@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { Badge, Button, Card, inputClassName, Modal } from '../ui/primitives';
+import { Badge, Button, Card, inputClassName, Modal, PageHeader, SectionTabs } from '../ui/primitives';
 
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -76,6 +76,7 @@ export function WorkingRulesView({
   onRefresh,
   onNotify,
 }) {
+  const [sectionTab, setSectionTab] = useState('calendars');
   const [brandFilter, setBrandFilter] = useState('');
 
   // Date rule preview tester
@@ -445,16 +446,77 @@ export function WorkingRulesView({
     }
   }
 
+  const totalProcesses = useMemo(
+    () => brands.reduce((sum, b) => sum + b.brandProcesses.length, 0),
+    [brands],
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Operational Policies"
+        title="Working Calendars, Holidays & Leaves"
+        description="Client operating calendars, company/brand holidays, and employee leave records stay independent across three clear tabs."
+        stats={[
+          { label: 'Brand Processes', value: totalProcesses },
+          { label: 'Public Holidays', value: holidays.length },
+          { label: 'Leaves & Comp-Offs', value: leaves.length },
+        ]}
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={openNewHolidayModal}>
+              <Plus className="h-4 w-4" />
+              Add Public Holiday
+            </Button>
+            <Button
+              size="sm"
+              onClick={openNewLeaveModal}
+              disabled={employees.length === 0}
+            >
+              <Plus className="h-4 w-4" />
+              Add Leave / Comp-Off
+            </Button>
+          </>
+        }
+      />
+
+      <SectionTabs
+        activeId={sectionTab}
+        onChange={setSectionTab}
+        tabs={[
+          {
+            id: 'calendars',
+            label: 'Brand Operating Calendars',
+            count: brands.length,
+            icon: CalendarClock,
+            hint: '365-day, holiday-off, min staff & peak day overrides',
+          },
+          {
+            id: 'holidays',
+            label: 'Public Holidays Calendar',
+            count: holidays.length,
+            icon: CalendarOff,
+            hint: 'Dates respected by holiday-off processes',
+          },
+          {
+            id: 'leaves',
+            label: 'Leaves & Approved Comp-Offs',
+            count: leaves.length,
+            icon: CalendarCheck2,
+            hint: 'Employee planned absences, comp-offs & unavailability',
+          },
+        ]}
+      />
+
+      {sectionTab === 'calendars' && (
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 px-4 py-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <CalendarClock className="h-4 w-4 text-indigo-600" />
-              Brand &amp; Process Operating Calendars
-            </h2>
-            <p className="text-xs text-slate-500">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <CalendarClock className="h-4 w-4 text-teal-700" />
+              Brand &amp; Process Operating Calendars ({brands.length})
+            </h3>
+            <p className="text-xs text-zinc-500">
               Set open days, holiday rules, and minimum staffing per brand process
               independently from employee off days.
             </p>
@@ -475,13 +537,13 @@ export function WorkingRulesView({
         </div>
 
         {allBrandProcesses.length > 0 && (
-          <Card className="border-indigo-200 bg-indigo-50/50 p-4">
+          <Card className="border-zinc-200 bg-zinc-50 p-4">
             <form
               onSubmit={(e) => void handleRunPreview(e)}
               className="flex flex-wrap items-end gap-3"
             >
               <div className="min-w-[220px] flex-1">
-                <label className="mb-1 block text-xs font-medium text-indigo-950">
+                <label className="mb-1 block text-xs font-medium text-zinc-900">
                   Test Any Date Rule (Brand Process)
                 </label>
                 <select
@@ -497,7 +559,7 @@ export function WorkingRulesView({
                 </select>
               </div>
               <div className="w-44">
-                <label className="mb-1 block text-xs font-medium text-indigo-950">
+                <label className="mb-1 block text-xs font-medium text-zinc-900">
                   Date
                 </label>
                 <input
@@ -514,8 +576,8 @@ export function WorkingRulesView({
             </form>
 
             {previewResult && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs">
-                <span className="font-semibold text-slate-900">
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs">
+                <span className="font-semibold text-zinc-900">
                   {previewResult.date} ({previewResult.weekdayLabel}):
                 </span>
                 <Badge tone={previewResult.isOperatingDay ? 'emerald' : 'slate'}>
@@ -523,14 +585,14 @@ export function WorkingRulesView({
                     ? `OPEN — Needs ${previewResult.requiredStaff} staff`
                     : 'CLOSED — 0 staff needed'}
                 </Badge>
-                <span className="text-slate-600">{previewResult.reason}</span>
+                <span className="text-zinc-600">{previewResult.reason}</span>
               </div>
             )}
           </Card>
         )}
 
         {filteredBrands.length === 0 ? (
-          <Card className="p-6 text-center text-sm text-slate-500">
+          <Card className="p-6 text-center text-sm text-zinc-500">
             No brands yet. Create brands and processes in the{' '}
             <strong>Brands, Processes &amp; Shifts</strong> tab first.
           </Card>
@@ -539,7 +601,7 @@ export function WorkingRulesView({
             {filteredBrands.map((brand) => (
               <Card key={brand.id} className="p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-zinc-900">
                     {brand.name}
                   </h3>
                   <Badge tone="slate">
@@ -548,7 +610,7 @@ export function WorkingRulesView({
                 </div>
 
                 {brand.brandProcesses.length === 0 ? (
-                  <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                  <p className="rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-500">
                     No processes attached to this brand yet.
                   </p>
                 ) : (
@@ -556,7 +618,7 @@ export function WorkingRulesView({
                     {brand.brandProcesses.map((bp) => (
                       <div
                         key={bp.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2"
+                        className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 space-y-2"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="space-y-1">
@@ -564,10 +626,10 @@ export function WorkingRulesView({
                               <Badge tone="indigo" className="font-mono">
                                 {bp.process.code}
                               </Badge>
-                              <span className="text-sm font-medium text-slate-900">
+                              <span className="text-sm font-medium text-zinc-900">
                                 {bp.process.name}
                               </span>
-                              <span className="text-xs text-slate-500">
+                              <span className="text-xs text-zinc-500">
                                 ({bp.shift ? bp.shift.name : 'Flexible Daily'})
                               </span>
                             </div>
@@ -602,8 +664,8 @@ export function WorkingRulesView({
                         </div>
 
                         {(bp.staffingOverrides ?? []).length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200 pt-2">
-                            <span className="text-xs font-medium text-slate-600">
+                          <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-200 pt-2">
+                            <span className="text-xs font-medium text-zinc-600">
                               Special Day Overrides:
                             </span>
                             {bp.staffingOverrides.map((ov) => (
@@ -636,15 +698,17 @@ export function WorkingRulesView({
           </div>
         )}
       </section>
+      )}
 
+      {sectionTab === 'holidays' && (
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 px-4 py-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <CalendarOff className="h-4 w-4 text-indigo-600" />
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <CalendarOff className="h-4 w-4 text-teal-700" />
               Public Holidays Calendar ({holidays.length})
-            </h2>
-            <p className="text-xs text-slate-500">
+            </h3>
+            <p className="text-xs text-zinc-500">
               365-day processes stay open on holidays; holiday-off processes close
               automatically.
             </p>
@@ -657,13 +721,13 @@ export function WorkingRulesView({
 
         <Card className="p-4">
           {holidays.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">
+            <p className="py-6 text-center text-sm text-zinc-500">
               No public holidays added yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+              <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+                <thead className="bg-zinc-50 text-xs font-semibold text-zinc-600 uppercase">
                   <tr>
                     <th className="px-3 py-2.5">Date</th>
                     <th className="px-3 py-2.5">Holiday Name</th>
@@ -671,13 +735,13 @@ export function WorkingRulesView({
                     <th className="px-3 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-100">
                   {holidays.map((h) => (
-                    <tr key={h.id} className="hover:bg-slate-50/70">
-                      <td className="px-3 py-2.5 font-mono text-xs font-semibold text-slate-800">
+                    <tr key={h.id} className="hover:bg-zinc-50/70">
+                      <td className="px-3 py-2.5 font-mono text-xs font-semibold text-zinc-800">
                         {h.date}
                       </td>
-                      <td className="px-3 py-2.5 font-medium text-slate-900">
+                      <td className="px-3 py-2.5 font-medium text-zinc-900">
                         {h.name}
                       </td>
                       <td className="px-3 py-2.5">
@@ -712,15 +776,17 @@ export function WorkingRulesView({
           )}
         </Card>
       </section>
+      )}
 
+      {sectionTab === 'leaves' && (
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 px-4 py-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <CalendarCheck2 className="h-4 w-4 text-indigo-600" />
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <CalendarCheck2 className="h-4 w-4 text-teal-700" />
               Planned Leaves &amp; Approved Comp-Offs ({leaves.length})
-            </h2>
-            <p className="text-xs text-slate-500">
+            </h3>
+            <p className="text-xs text-zinc-500">
               Record employee leaves, approved comp-offs, and unavailability dates.
             </p>
           </div>
@@ -735,7 +801,7 @@ export function WorkingRulesView({
         </div>
 
         <Card className="p-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3 sm:grid-cols-3">
             <select
               value={leaveEmpFilter}
               onChange={(e) => setLeaveEmpFilter(e.target.value)}
@@ -775,12 +841,12 @@ export function WorkingRulesView({
 
           <div className="mt-4 overflow-x-auto">
             {filteredLeaves.length === 0 ? (
-              <p className="py-6 text-center text-sm text-slate-500">
+              <p className="py-6 text-center text-sm text-zinc-500">
                 No leaves or comp-offs match your filters.
               </p>
             ) : (
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+              <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+                <thead className="bg-zinc-50 text-xs font-semibold text-zinc-600 uppercase">
                   <tr>
                     <th className="px-3 py-2.5">Employee</th>
                     <th className="px-3 py-2.5">Type &amp; Status</th>
@@ -789,14 +855,14 @@ export function WorkingRulesView({
                     <th className="px-3 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-100">
                   {filteredLeaves.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
+                    <tr key={item.id} className="hover:bg-zinc-50/70">
                       <td className="px-3 py-2.5">
-                        <div className="font-medium text-slate-900">
+                        <div className="font-medium text-zinc-900">
                           {item.employee.fullName}
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-zinc-500">
                           {item.employee.employeeCode}
                           {item.employee.podName
                             ? ` · ${item.employee.podName}`
@@ -819,12 +885,12 @@ export function WorkingRulesView({
                           </Badge>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-slate-800">
+                      <td className="px-3 py-2.5 font-mono text-xs text-zinc-800">
                         {item.startDate === item.endDate
                           ? item.startDate
                           : `${item.startDate} to ${item.endDate}`}
                       </td>
-                      <td className="px-3 py-2.5 text-xs text-slate-600">
+                      <td className="px-3 py-2.5 text-xs text-zinc-600">
                         {item.reason || '—'}
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -867,6 +933,7 @@ export function WorkingRulesView({
           </div>
         </Card>
       </section>
+      )}
 
       <Modal
         open={calModalOpen}
@@ -876,7 +943,7 @@ export function WorkingRulesView({
       >
         <form onSubmit={(e) => void handleSaveCalendar(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Schedule Rule *
             </label>
             <select
@@ -893,9 +960,9 @@ export function WorkingRulesView({
           </div>
 
           {calType === 'CUSTOM_WEEKDAYS' && (
-            <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                   Open Days of the Week *
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -908,8 +975,8 @@ export function WorkingRulesView({
                         onClick={() => toggleCalendarWeekday(idx)}
                         className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium ${
                           active
-                            ? 'border-indigo-600 bg-indigo-600 text-white'
-                            : 'border-slate-300 bg-white text-slate-700'
+                            ? 'border-zinc-900 bg-zinc-900 text-white'
+                            : 'border-zinc-300 bg-white text-zinc-700'
                         }`}
                       >
                         {label}
@@ -918,12 +985,12 @@ export function WorkingRulesView({
                   })}
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-700">
+              <label className="flex items-center gap-2 text-xs text-zinc-700">
                 <input
                   type="checkbox"
                   checked={calObeysHolidays}
                   onChange={(e) => setCalObeysHolidays(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                  className="h-4 w-4 rounded border-zinc-300 text-zinc-700"
                 />
                 Closed on Public Holidays
               </label>
@@ -931,7 +998,7 @@ export function WorkingRulesView({
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Default Minimum Staff Required *
             </label>
             <input
@@ -973,7 +1040,7 @@ export function WorkingRulesView({
         <form onSubmit={(e) => void handleSaveOverride(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Override Type *
               </label>
               <select
@@ -988,7 +1055,7 @@ export function WorkingRulesView({
 
             {overrideType === 'WEEKDAY' ? (
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
                   Weekday *
                 </label>
                 <select
@@ -1005,7 +1072,7 @@ export function WorkingRulesView({
               </div>
             ) : (
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
                   Specific Date *
                 </label>
                 <input
@@ -1021,7 +1088,7 @@ export function WorkingRulesView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Required Minimum Staff *
               </label>
               <input
@@ -1035,7 +1102,7 @@ export function WorkingRulesView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Reason (Optional)
               </label>
               <input
@@ -1070,7 +1137,7 @@ export function WorkingRulesView({
         <form onSubmit={(e) => void handleSaveHoliday(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Date *
               </label>
               <input
@@ -1082,7 +1149,7 @@ export function WorkingRulesView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Applies To
               </label>
               <select
@@ -1101,7 +1168,7 @@ export function WorkingRulesView({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Holiday Name *
             </label>
             <input
@@ -1140,7 +1207,7 @@ export function WorkingRulesView({
         <form onSubmit={(e) => void handleSaveLeave(e)} className="space-y-4">
           {!editingLeave && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Employee *
               </label>
               <select
@@ -1160,7 +1227,7 @@ export function WorkingRulesView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Type *
               </label>
               <select
@@ -1174,7 +1241,7 @@ export function WorkingRulesView({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Status *
               </label>
               <select
@@ -1192,7 +1259,7 @@ export function WorkingRulesView({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Start Date *
               </label>
               <input
@@ -1204,7 +1271,7 @@ export function WorkingRulesView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 End Date *
               </label>
               <input
@@ -1218,7 +1285,7 @@ export function WorkingRulesView({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Reason (Optional)
             </label>
             <input

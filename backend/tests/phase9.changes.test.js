@@ -516,5 +516,86 @@ describe('Phase 9 incremental change handling & coverage gap resolution', () => 
     );
     expect(coverRes.status).toBe(200);
     expect(coverRes.body.data.eligible[0].employeeId).toBe('emp_bench');
+
+    // Simulate non-mutating Brand Requirement change (peak staffing override on bp_single_cs)
+    const brandImpactRes = await request(app)
+      .post(`/api/rosters/${runId}/change-impact`)
+      .send({
+        changeType: 'BRAND_REQUIREMENT',
+        brandProcessId: 'bp_single_cs',
+        ruleScope: 'SPECIFIC_DATE',
+        specificDate: '2026-12-11',
+        minStaff: 2,
+        reason: 'Flash sale peak',
+      });
+    expect(brandImpactRes.status).toBe(200);
+    expect(brandImpactRes.body.data.affectedBrandProcess.brandName).toBe('AuraBotanics');
+    expect(brandImpactRes.body.data.untouchedEmployeesCount).toBe(6);
+    expect(brandImpactRes.body.data.deficitSlots).toHaveLength(1);
+    expect(brandImpactRes.body.data.deficitSlots[0].deficit).toBe(1);
+    expect(brandImpactRes.body.data.deficitSlots[0].topCandidates.length).toBeGreaterThan(0);
+  });
+
+  it('simulates BRAND_REQUIREMENT peak-day and whole-month rule changes without rebuilding unaffected employees', () => {
+    const world = createChangeWorld();
+    const roster = generateMonthlyRoster({
+      year: 2026,
+      month: 12,
+      employees: world.employees,
+      brands: world.brands,
+      assignments: world.assignments,
+      holidays: [],
+      leavesAndCompOffs: [],
+    });
+
+    // Peak-day override on multi-employee process already staffed by 2 workers on Dec 11 -> absorbed cleanly!
+    const multiAbsorbed = analyzeRosterChangeImpact({
+      year: 2026,
+      month: 12,
+      entries: roster.entries,
+      employees: world.employees,
+      brands: world.brands,
+      assignments: world.assignments,
+      holidays: [],
+      leavesAndCompOffs: [],
+      change: {
+        changeType: 'BRAND_REQUIREMENT',
+        brandProcessId: 'bp_multi_cs',
+        ruleScope: 'SPECIFIC_DATE',
+        specificDate: '2026-12-11',
+        minStaff: 2,
+        reason: 'Holiday sale check',
+      },
+    });
+    expect(multiAbsorbed.untouchedEmployeesCount).toBe(6);
+    expect(multiAbsorbed.deficitSlots).toHaveLength(0);
+    expect(multiAbsorbed.absorbedSlots).toHaveLength(1);
+
+    // Switching single-resource brand from Sundays-off to ALWAYS_365 flags the 4 Sundays in Dec 2026
+    const always365Impact = analyzeRosterChangeImpact({
+      year: 2026,
+      month: 12,
+      entries: roster.entries,
+      employees: world.employees,
+      brands: world.brands,
+      assignments: world.assignments,
+      holidays: [],
+      leavesAndCompOffs: [],
+      change: {
+        changeType: 'BRAND_REQUIREMENT',
+        brandProcessId: 'bp_single_cs',
+        ruleScope: 'WHOLE_MONTH',
+        minStaff: 1,
+        calendarType: 'ALWAYS_365',
+      },
+    });
+    expect(always365Impact.untouchedEmployeesCount).toBe(6);
+    expect(always365Impact.deficitSlots).toHaveLength(4);
+    expect(always365Impact.deficitSlots.map((s) => s.date)).toEqual([
+      '2026-12-06',
+      '2026-12-13',
+      '2026-12-20',
+      '2026-12-27',
+    ]);
   });
 });

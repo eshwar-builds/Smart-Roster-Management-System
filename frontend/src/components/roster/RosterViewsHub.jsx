@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
   Briefcase,
   Building2,
   Layers,
@@ -27,7 +28,7 @@ const VIEW_TABS = [
 
 const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function CompanyLevelView({ company, dates, onSelectDay, onEditCell }) {
+function CompanyLevelView({ company, dates, showCharts, onSelectDay, onEditCell }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [conflictOnly, setConflictOnly] = useState(false);
 
@@ -50,64 +51,49 @@ function CompanyLevelView({ company, dates, onSelectDay, onEditCell }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">Employees</p>
-          <p className="mt-0.5 text-xl font-bold text-slate-900">
-            {totals.employeeCount ?? 0}
-          </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
-            Total Working Shifts
-          </p>
-          <p className="mt-0.5 text-xl font-bold text-emerald-700">
-            {totals.workingDays ?? 0}
-          </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">Weekly Offs</p>
-          <p className="mt-0.5 text-xl font-bold text-sky-700">
-            {totals.weeklyOffDays ?? 0}
-          </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
-            Holidays &amp; Leaves
-          </p>
-          <p className="mt-0.5 text-xl font-bold text-indigo-700">
-            {(totals.publicHolidayDays ?? 0) +
-              (totals.plannedLeaveDays ?? 0) +
-              (totals.compOffDays ?? 0)}
-          </p>
-        </Card>
-      </div>
-
-      <CoverageBarChart
-        data={company?.dailyChart ?? []}
-        mode="slots"
-        title="Company-Wide Daily Coverage Health"
-        subtitle="Covered vs. gap operating process-slots across every day of the month"
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search employee code, name, or pod..."
-            className={`${inputClassName} pl-9`}
-          />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search employee code, name, or pod..."
+              className={`${inputClassName} pl-9`}
+            />
+          </div>
+          <Button
+            size="sm"
+            variant={conflictOnly ? 'primary' : 'secondary'}
+            onClick={() => setConflictOnly((v) => !v)}
+          >
+            {conflictOnly ? 'Showing Conflict Employees' : 'Filter: Conflict Days Only'}
+          </Button>
         </div>
-        <Button
-          size="sm"
-          variant={conflictOnly ? 'primary' : 'secondary'}
-          onClick={() => setConflictOnly((v) => !v)}
-        >
-          {conflictOnly ? 'Showing Conflict Employees' : 'Filter: Conflict Days Only'}
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 tabular-nums">
+          <span>
+            <strong className="font-semibold text-zinc-900">{totals.employeeCount ?? 0}</strong> staff
+          </span>
+          <span className="text-zinc-300">·</span>
+          <span>
+            <strong className="font-semibold text-emerald-700">{totals.workingDays ?? 0}</strong> working shifts
+          </span>
+          <span className="text-zinc-300">·</span>
+          <span>
+            <strong className="font-semibold text-zinc-800">{totals.weeklyOffDays ?? 0}</strong> weekly offs
+          </span>
+          <span className="text-zinc-300">·</span>
+          <span>
+            <strong className="font-semibold text-teal-800">
+              {(totals.publicHolidayDays ?? 0) +
+                (totals.plannedLeaveDays ?? 0) +
+                (totals.compOffDays ?? 0)}
+            </strong>{' '}
+            holidays/leaves
+          </span>
+        </div>
       </div>
 
       <EmployeeMonthMatrixTable
@@ -117,6 +103,15 @@ function CompanyLevelView({ company, dates, onSelectDay, onEditCell }) {
         onSelectDay={onSelectDay}
         onEditCell={onEditCell}
       />
+
+      {showCharts && (
+        <CoverageBarChart
+          data={company?.dailyChart ?? []}
+          mode="slots"
+          title="Company-Wide Daily Coverage Health"
+          subtitle="Covered vs. gap operating process-slots across the month"
+        />
+      )}
     </div>
   );
 }
@@ -133,9 +128,8 @@ function PodLevelView({ pod, dates, onSelectDay, onEditCell }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-600">
-          Employees grouped by operational Pod and Pod Lead. Any employees not
-          yet placed in a pod appear clearly under Unassigned to Pod.
+        <p className="text-xs text-zinc-500">
+          Employees grouped by operational Pod and Pod Lead.
         </p>
         <select
           aria-label="Filter by pod"
@@ -158,14 +152,14 @@ function PodLevelView({ pod, dates, onSelectDay, onEditCell }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="text-sm font-semibold text-slate-900">
+                  <h4 className="text-sm font-semibold text-zinc-900">
                     {group.name}
                   </h4>
-                  <Badge tone={group.isUnassignedGroup ? 'amber' : 'indigo'}>
+                  <Badge tone={group.isUnassignedGroup ? 'amber' : 'slate'}>
                     {group.memberCount} member(s)
                   </Badge>
                   {group.podLead ? (
-                    <Badge tone="emerald">
+                    <Badge tone="teal">
                       Pod Lead: {group.podLead.fullName} ({group.podLead.employeeCode})
                     </Badge>
                   ) : (
@@ -175,25 +169,25 @@ function PodLevelView({ pod, dates, onSelectDay, onEditCell }) {
                   )}
                 </div>
                 {group.description && (
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-zinc-500">
                     {group.description}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2 text-xs text-zinc-600 tabular-nums">
                 <span>
-                  Working shifts: <strong>{group.totals.workingDays}</strong>
+                  Working: <strong>{group.totals.workingDays}</strong>
                 </span>
-                <span>·</span>
+                <span className="text-zinc-300">·</span>
                 <span>
-                  Off/Leave days: <strong>{group.totals.offAndLeaveDays}</strong>
+                  Off/Leave: <strong>{group.totals.offAndLeaveDays}</strong>
                 </span>
               </div>
             </div>
 
             {group.members.length === 0 ? (
-              <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+              <p className="rounded-lg bg-zinc-50 px-3 py-4 text-center text-xs text-zinc-500">
                 No employees are assigned to {group.name} yet.
               </p>
             ) : (
@@ -211,7 +205,7 @@ function PodLevelView({ pod, dates, onSelectDay, onEditCell }) {
   );
 }
 
-function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
+function BrandLevelView({ brand, dates, showCharts, onSelectDay, onEditCell }) {
   const brandList = brand?.brands ?? [];
   const [selectedBrandId, setSelectedBrandId] = useState('');
 
@@ -230,7 +224,7 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
 
   if (!activeBrand) {
     return (
-      <Card className="p-6 text-center text-xs text-slate-500">
+      <Card className="p-6 text-center text-xs text-zinc-500">
         No brands configured yet.
       </Card>
     );
@@ -243,15 +237,21 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
           {brandList.map((b) => {
             const selected = b.id === activeBrand.id;
             return (
-              <Button
+              <button
                 key={b.id}
-                size="sm"
-                variant={selected ? 'primary' : 'secondary'}
+                type="button"
                 onClick={() => setSelectedBrandId(b.id)}
+                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  selected
+                    ? 'border-zinc-900 bg-zinc-900 text-white'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                }`}
               >
                 {b.name}{' '}
-                <span className="opacity-80">({b.totals.coverageRate}%)</span>
-              </Button>
+                <span className="font-mono text-[11px] opacity-75">
+                  ({b.totals.coverageRate}%)
+                </span>
+              </button>
             );
           })}
         </div>
@@ -260,7 +260,7 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
           aria-label="Select brand"
           value={activeBrand.id}
           onChange={(e) => setSelectedBrandId(e.target.value)}
-          className={`${inputClassName} w-full sm:w-56`}
+          className={`${inputClassName} w-full sm:w-52`}
         >
           {brandList.map((b) => (
             <option key={b.id} value={b.id}>
@@ -271,45 +271,47 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">
             Brand Coverage
           </p>
-          <p className="mt-0.5 text-xl font-bold text-slate-900">
+          <p className="mt-0.5 text-lg font-semibold text-zinc-900 tabular-nums">
             {activeBrand.totals.coverageRate}%
           </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">Processes</p>
-          <p className="mt-0.5 text-xl font-bold text-indigo-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">Processes</p>
+          <p className="mt-0.5 text-lg font-semibold text-zinc-900 tabular-nums">
             {activeBrand.totals.processCount}
           </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">
             Assigned Staff
           </p>
-          <p className="mt-0.5 text-xl font-bold text-emerald-700">
+          <p className="mt-0.5 text-lg font-semibold text-emerald-700 tabular-nums">
             {activeBrand.totals.assignedEmployeeCount}
           </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">Gap Days</p>
-          <p className="mt-0.5 text-xl font-bold text-rose-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">Gap Days</p>
+          <p className="mt-0.5 text-lg font-semibold text-rose-700 tabular-nums">
             {activeBrand.totals.gapSlots}
           </p>
-        </Card>
+        </div>
       </div>
 
-      <CoverageBarChart
-        data={activeBrand.dailyChart ?? []}
-        mode="staff"
-        title={`${activeBrand.name} — Daily Required vs. Assigned Staff`}
-        subtitle="Compares total daily process staffing demand against scheduled employees"
-      />
+      {showCharts && (
+        <CoverageBarChart
+          data={activeBrand.dailyChart ?? []}
+          mode="staff"
+          title={`${activeBrand.name} — Daily Required vs. Assigned Staff`}
+          subtitle="Compares total daily process staffing demand against scheduled employees"
+        />
+      )}
 
       <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-slate-900">
+        <h4 className="text-xs font-semibold tracking-wide text-zinc-700 uppercase">
           Process Coverage Across the Month
         </h4>
         <CoverageStripTable
@@ -321,14 +323,14 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
           renderRowLabel={(row) => (
             <div>
               <div className="flex items-center gap-1.5">
-                <Badge tone="indigo" className="font-mono">
+                <Badge tone="teal" className="font-mono">
                   {row.processCode}
                 </Badge>
-                <span className="font-medium text-slate-900">
+                <span className="font-medium text-zinc-900">
                   {row.processName}
                 </span>
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-500">
+              <div className="mt-0.5 text-[11px] text-zinc-500">
                 {row.shiftName} · Min {row.defaultMinStaff}/day
               </div>
             </div>
@@ -337,7 +339,7 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-slate-900">
+        <h4 className="text-xs font-semibold tracking-wide text-zinc-700 uppercase">
           Assigned Team Schedule ({activeBrand.assignedEmployees?.length ?? 0})
         </h4>
         <EmployeeMonthMatrixTable
@@ -352,7 +354,7 @@ function BrandLevelView({ brand, dates, onSelectDay, onEditCell }) {
   );
 }
 
-function ProcessLevelView({ processData, dates, onSelectDay }) {
+function ProcessLevelView({ processData, dates, showCharts, onSelectDay }) {
   const procList = processData?.processes ?? [];
   const [selectedCode, setSelectedCode] = useState('');
 
@@ -371,7 +373,7 @@ function ProcessLevelView({ processData, dates, onSelectDay }) {
 
   if (!activeProcess) {
     return (
-      <Card className="p-6 text-center text-xs text-slate-500">
+      <Card className="p-6 text-center text-xs text-zinc-500">
         No processes configured yet.
       </Card>
     );
@@ -379,7 +381,7 @@ function ProcessLevelView({ processData, dates, onSelectDay }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {procList.map((proc) => (
           <Button
             key={proc.code}
@@ -393,45 +395,47 @@ function ProcessLevelView({ processData, dates, onSelectDay }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">
             Process Coverage
           </p>
-          <p className="mt-0.5 text-xl font-bold text-slate-900">
+          <p className="mt-0.5 text-lg font-semibold text-zinc-900 tabular-nums">
             {activeProcess.totals.coverageRate}%
           </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">
             Brands Using {activeProcess.code}
           </p>
-          <p className="mt-0.5 text-xl font-bold text-indigo-700">
+          <p className="mt-0.5 text-lg font-semibold text-zinc-900 tabular-nums">
             {activeProcess.totals.brandCount}
           </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">
             Covered Days
           </p>
-          <p className="mt-0.5 text-xl font-bold text-emerald-700">
+          <p className="mt-0.5 text-lg font-semibold text-emerald-700 tabular-nums">
             {activeProcess.totals.coveredSlots} /{' '}
             {activeProcess.totals.operatingSlots}
           </p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-[11px] font-medium text-slate-500">Gap Days</p>
-          <p className="mt-0.5 text-xl font-bold text-rose-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500">Gap Days</p>
+          <p className="mt-0.5 text-lg font-semibold text-rose-700 tabular-nums">
             {activeProcess.totals.gapSlots}
           </p>
-        </Card>
+        </div>
       </div>
 
-      <CoverageBarChart
-        data={activeProcess.dailyChart ?? []}
-        mode="staff"
-        title={`${activeProcess.code} (${activeProcess.name}) — Cross-Brand Daily Staffing`}
-        subtitle="Required vs. scheduled staff summed across every brand running this process"
-      />
+      {showCharts && (
+        <CoverageBarChart
+          data={activeProcess.dailyChart ?? []}
+          mode="staff"
+          title={`${activeProcess.code} (${activeProcess.name}) — Cross-Brand Daily Staffing`}
+          subtitle="Required vs. scheduled staff summed across every brand running this process"
+        />
+      )}
 
       <CoverageStripTable
         dates={dates}
@@ -441,8 +445,8 @@ function ProcessLevelView({ processData, dates, onSelectDay }) {
         onSelectDay={onSelectDay}
         renderRowLabel={(row) => (
           <div>
-            <div className="font-semibold text-slate-900">{row.brandName}</div>
-            <div className="text-[11px] text-slate-500">
+            <div className="font-semibold text-zinc-900">{row.brandName}</div>
+            <div className="text-[11px] text-zinc-500">
               {row.shiftName} ·{' '}
               {row.assignedWorkers.length > 0
                 ? row.assignedWorkers.join(', ')
@@ -474,7 +478,7 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
 
   if (!activeEmp) {
     return (
-      <Card className="p-6 text-center text-xs text-slate-500">
+      <Card className="p-6 text-center text-xs text-zinc-500">
         No employees found for this roster.
       </Card>
     );
@@ -486,14 +490,14 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-semibold text-indigo-700">
+          <span className="font-mono text-xs font-medium text-zinc-500">
             {activeEmp.employeeCode}
           </span>
-          <h4 className="text-base font-semibold text-slate-900">
+          <h4 className="text-base font-semibold text-zinc-900">
             {activeEmp.fullName}
           </h4>
           <Badge tone="slate">{activeEmp.podName}</Badge>
-          <Badge tone="sky">
+          <Badge tone="teal">
             Off Rule: {activeEmp.weeklyOffMode} ({activeEmp.weeklyOffCount}/wk)
           </Badge>
           {activeEmp.conflictCount > 0 && (
@@ -516,49 +520,49 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
       </div>
 
       <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-        <Card className="p-2.5 text-center">
-          <p className="text-[11px] text-slate-500">Working</p>
-          <p className="text-lg font-bold text-emerald-700">
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5 text-center">
+          <p className="text-[11px] text-zinc-500">Working</p>
+          <p className="text-lg font-semibold text-emerald-700 tabular-nums">
             {activeEmp.totals.working}
           </p>
-        </Card>
-        <Card className="p-2.5 text-center">
-          <p className="text-[11px] text-slate-500">Weekly Off</p>
-          <p className="text-lg font-bold text-sky-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5 text-center">
+          <p className="text-[11px] text-zinc-500">Weekly Off</p>
+          <p className="text-lg font-semibold text-zinc-700 tabular-nums">
             {activeEmp.totals.weeklyOff}
           </p>
-        </Card>
-        <Card className="p-2.5 text-center">
-          <p className="text-[11px] text-slate-500">Holidays</p>
-          <p className="text-lg font-bold text-indigo-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5 text-center">
+          <p className="text-[11px] text-zinc-500">Holidays</p>
+          <p className="text-lg font-semibold text-teal-700 tabular-nums">
             {activeEmp.totals.publicHoliday}
           </p>
-        </Card>
-        <Card className="p-2.5 text-center">
-          <p className="text-[11px] text-slate-500">Planned Leave</p>
-          <p className="text-lg font-bold text-amber-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5 text-center">
+          <p className="text-[11px] text-zinc-500">Planned Leave</p>
+          <p className="text-lg font-semibold text-amber-700 tabular-nums">
             {activeEmp.totals.plannedLeave}
           </p>
-        </Card>
-        <Card className="p-2.5 text-center">
-          <p className="text-[11px] text-slate-500">Comp-Off</p>
-          <p className="text-lg font-bold text-violet-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5 text-center">
+          <p className="text-[11px] text-zinc-500">Comp-Off</p>
+          <p className="text-lg font-semibold text-sky-700 tabular-nums">
             {activeEmp.totals.compOff}
           </p>
-        </Card>
-        <Card className="p-2.5 text-center">
-          <p className="text-[11px] text-slate-500">Unavailable</p>
-          <p className="text-lg font-bold text-rose-700">
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5 text-center">
+          <p className="text-[11px] text-zinc-500">Unavailable</p>
+          <p className="text-lg font-semibold text-rose-700 tabular-nums">
             {activeEmp.totals.unavailable}
           </p>
-        </Card>
+        </div>
       </div>
 
       {activeEmp.assignedProcesses?.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="font-medium text-slate-600">Assigned Scope:</span>
+          <span className="font-medium text-zinc-600">Assigned Scope:</span>
           {activeEmp.assignedProcesses.map((ap) => (
-            <Badge key={ap.assignmentId} tone="emerald">
+            <Badge key={ap.assignmentId} tone="slate">
               {ap.brandName} · {ap.processCode} ({ap.assignmentRole})
             </Badge>
           ))}
@@ -566,7 +570,7 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
       )}
 
       <div>
-        <div className="mb-1.5 hidden grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500 md:grid">
+        <div className="mb-1.5 hidden grid-cols-7 gap-2 text-center text-xs font-medium text-zinc-500 md:grid">
           {WEEKDAY_HEADERS.map((wd) => (
             <div key={wd}>{wd}</div>
           ))}
@@ -576,7 +580,7 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
           {Array.from({ length: leadingEmptyDays }).map((_, idx) => (
             <div
               key={`pad-${idx}`}
-              className="hidden min-h-[92px] rounded-lg border border-dashed border-slate-200 bg-slate-50/70 md:block"
+              className="hidden min-h-[88px] rounded-lg border border-dashed border-zinc-200 bg-zinc-50/70 md:block"
             />
           ))}
 
@@ -592,22 +596,22 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
                     ? onEditCell({ employeeId: activeEmp.id, date: cell.date })
                     : onSelectDay?.(cell.date, 'employees')
                 }
-                className={`flex min-h-[92px] cursor-pointer flex-col justify-between rounded-lg border p-2 text-left transition hover:shadow-sm ${
+                className={`flex min-h-[88px] cursor-pointer flex-col justify-between rounded-lg border p-2 text-left transition hover:border-zinc-400 ${
                   cell.conflictCount > 0
-                    ? 'border-rose-300 bg-rose-50/70'
-                    : 'border-slate-200 bg-white hover:border-indigo-300'
+                    ? 'border-rose-300 bg-rose-50/60'
+                    : 'border-zinc-200 bg-white'
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-1">
-                  <span className="font-mono text-xs font-bold text-slate-800">
+                  <span className="font-mono text-xs font-semibold text-zinc-800">
                     {String(cell.dayOfMonth).padStart(2, '0')} ·{' '}
-                    <span className="font-normal text-slate-500">
+                    <span className="font-normal text-zinc-500">
                       {cell.weekdayLabel}
                     </span>
                   </span>
                   <div className="flex items-center gap-1">
                     {cell.isManualOverride && (
-                      <Badge tone="indigo" className="text-[10px]">
+                      <Badge tone="slate" className="text-[10px]">
                         Manual
                       </Badge>
                     )}
@@ -616,11 +620,11 @@ function EmployeeLevelView({ employeeData, onSelectDay, onEditCell }) {
                 </div>
 
                 <div className="mt-1 space-y-0.5">
-                  <div className="text-[11px] font-medium text-slate-700">
+                  <div className="text-[11px] font-medium text-zinc-700">
                     {meta.label}
                   </div>
                   {cell.assignedItems?.length > 0 && (
-                    <div className="text-[10px] text-emerald-800 line-clamp-2">
+                    <div className="line-clamp-2 text-[10px] text-emerald-800">
                       {cell.assignedItems
                         .map((it) => `${it.brandName} (${it.processCode})`)
                         .join(', ')}
@@ -648,6 +652,7 @@ export function RosterViewsHub({
   onNotify,
 }) {
   const [activeLevel, setActiveLevel] = useState('company');
+  const [showCharts, setShowCharts] = useState(true);
   const [viewsData, setViewsData] = useState(null);
   const [loadingViews, setLoadingViews] = useState(false);
 
@@ -696,47 +701,61 @@ export function RosterViewsHub({
     onNotify,
   ]);
 
+  const supportsChart =
+    activeLevel === 'company' ||
+    activeLevel === 'brand' ||
+    activeLevel === 'process';
+
   return (
     <Card className="p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">
-            Multi-Level Monthly Views ({activeRoster.label})
-          </h3>
-          <p className="text-xs text-slate-500">
-            Click any employee schedule cell to edit and preview real-time impact,
-            or click a brand/process coverage cell to inspect that day below.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1">
           {VIEW_TABS.map((tab) => {
             const Icon = tab.icon;
+            const isSelected = activeLevel === tab.id;
             return (
-              <Button
+              <button
                 key={tab.id}
-                size="sm"
-                variant={activeLevel === tab.id ? 'primary' : 'secondary'}
+                type="button"
                 onClick={() => setActiveLevel(tab.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                  isSelected
+                    ? 'bg-white text-zinc-950 shadow-xs'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {tab.label}
-              </Button>
+              </button>
             );
           })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {supportsChart && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowCharts((v) => !v)}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              {showCharts ? 'Hide Chart' : 'Show Chart'}
+            </Button>
+          )}
         </div>
       </div>
 
       <RosterLegend includeCoverage={activeLevel !== 'employee'} />
 
       {loadingViews || !viewsData ? (
-        <p className="py-8 text-center text-xs text-slate-500">
-          Loading multi-level schedule matrices &amp; charts...
+        <p className="py-10 text-center text-xs text-zinc-500">
+          Loading schedule matrices &amp; charts...
         </p>
       ) : activeLevel === 'company' ? (
         <CompanyLevelView
           company={viewsData.company}
           dates={viewsData.dates}
+          showCharts={showCharts}
           onSelectDay={onSelectDay}
           onEditCell={onEditCell}
         />
@@ -751,6 +770,7 @@ export function RosterViewsHub({
         <BrandLevelView
           brand={viewsData.brand}
           dates={viewsData.dates}
+          showCharts={showCharts}
           onSelectDay={onSelectDay}
           onEditCell={onEditCell}
         />
@@ -758,6 +778,7 @@ export function RosterViewsHub({
         <ProcessLevelView
           processData={viewsData.process}
           dates={viewsData.dates}
+          showCharts={showCharts}
           onSelectDay={onSelectDay}
         />
       ) : (

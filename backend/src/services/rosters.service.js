@@ -1,3 +1,4 @@
+import { resolveCalendarConfig } from '../engine/calendar.js';
 import {
   analyzeRosterChangeImpact,
   findCoverCandidatesForSlot,
@@ -616,6 +617,7 @@ export function createRostersService(prisma) {
       return {
         changeType: report.changeType,
         affectedEmployee: report.affectedEmployee,
+        affectedBrandProcess: report.affectedBrandProcess,
         affectedDates: report.affectedDates,
         untouchedEmployeesCount: report.untouchedEmployeesCount,
         before: report.before,
@@ -665,6 +667,53 @@ export function createRostersService(prisma) {
             });
           }
 
+          if (changeInput.changeType === 'BRAND_REQUIREMENT' && changeInput.brandProcessId) {
+            if (changeInput.ruleScope === 'SPECIFIC_DATE' && changeInput.specificDate) {
+              const overrideDate = toUtcDate(changeInput.specificDate);
+              await tx.staffingOverride.deleteMany({
+                where: {
+                  brandProcessId: changeInput.brandProcessId,
+                  overrideType: 'SPECIFIC_DATE',
+                  specificDate: overrideDate,
+                },
+              });
+              await tx.staffingOverride.create({
+                data: {
+                  brandProcessId: changeInput.brandProcessId,
+                  overrideType: 'SPECIFIC_DATE',
+                  specificDate: overrideDate,
+                  minStaff: Number(changeInput.minStaff),
+                  reason:
+                    changeInput.reason?.trim() || 'Peak requirement added via Mid-Month Change',
+                },
+              });
+            } else {
+              const targetBp = ctx.snapshot.brands
+                .flatMap((b) => b.brandProcesses ?? [])
+                .find((bp) => bp.id === changeInput.brandProcessId);
+              const calPatch = changeInput.calendarType
+                ? resolveCalendarConfig({
+                    calendarType: changeInput.calendarType,
+                    operatingWeekdays:
+                      changeInput.operatingWeekdays ?? targetBp?.operatingWeekdays,
+                    obeysPublicHolidays:
+                      changeInput.obeysPublicHolidays !== undefined
+                        ? changeInput.obeysPublicHolidays
+                        : targetBp?.obeysPublicHolidays,
+                  })
+                : {};
+              await tx.brandProcess.update({
+                where: { id: changeInput.brandProcessId },
+                data: {
+                  ...(changeInput.minStaff !== undefined
+                    ? { defaultMinStaff: Number(changeInput.minStaff) }
+                    : {}),
+                  ...calPatch,
+                },
+              });
+            }
+          }
+
           for (const entry of report.changedEntries) {
             await upsertRosterEntryInTx(tx, id, entry);
           }
@@ -684,6 +733,7 @@ export function createRostersService(prisma) {
         changeReport: {
           changeType: report.changeType,
           affectedEmployee: report.affectedEmployee,
+          affectedBrandProcess: report.affectedBrandProcess,
           affectedDates: report.affectedDates,
           untouchedEmployeesCount: report.untouchedEmployeesCount,
           delta: report.delta,

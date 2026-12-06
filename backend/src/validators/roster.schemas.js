@@ -28,7 +28,7 @@ export const editRosterEntrySchema = z.object({
 export const changeImpactSchema = z
   .object({
     changeType: z
-      .enum(['EMPLOYEE_ABSENCE', 'LIVE_SNAPSHOT_SYNC'])
+      .enum(['EMPLOYEE_ABSENCE', 'BRAND_REQUIREMENT', 'LIVE_SNAPSHOT_SYNC'])
       .default('EMPLOYEE_ABSENCE'),
     employeeId: z.string().min(1).optional(),
     startDate: isoDateField.optional(),
@@ -36,6 +36,20 @@ export const changeImpactSchema = z
     dayStatus: z
       .enum(['PLANNED_LEAVE', 'COMP_OFF', 'UNAVAILABLE', 'WEEKLY_OFF'])
       .default('PLANNED_LEAVE'),
+    brandProcessId: z.string().min(1).optional(),
+    ruleScope: z.enum(['SPECIFIC_DATE', 'WHOLE_MONTH']).default('SPECIFIC_DATE'),
+    specificDate: isoDateField.optional().nullable(),
+    minStaff: z.coerce.number().int().min(1).max(20).optional(),
+    calendarType: z
+      .enum([
+        'ALWAYS_365',
+        'DAILY_EXCEPT_HOLIDAYS',
+        'SUNDAYS_AND_HOLIDAYS_OFF',
+        'CUSTOM_WEEKDAYS',
+      ])
+      .optional(),
+    operatingWeekdays: z.array(z.coerce.number().int().min(0).max(6)).optional(),
+    obeysPublicHolidays: z.boolean().optional(),
     reason: z.string().max(300).optional().nullable(),
     createLeaveRecord: z.boolean().default(false),
   })
@@ -67,6 +81,28 @@ export const changeImpactSchema = z
           code: 'custom',
           path: ['endDate'],
           message: 'End date cannot be earlier than start date.',
+        });
+      }
+    } else if (val.changeType === 'BRAND_REQUIREMENT') {
+      if (!val.brandProcessId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['brandProcessId'],
+          message: 'Brand process is required for a requirement change.',
+        });
+      }
+      if (val.ruleScope === 'SPECIFIC_DATE' && !val.specificDate) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['specificDate'],
+          message: 'Specific date is required for a peak-day rule change.',
+        });
+      }
+      if (val.minStaff === undefined && !val.calendarType) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['minStaff'],
+          message: 'Provide a new minimum staff count or operating calendar rule.',
         });
       }
     }

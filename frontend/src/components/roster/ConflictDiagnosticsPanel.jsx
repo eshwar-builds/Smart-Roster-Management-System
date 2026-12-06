@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarSearch,
   CheckCircle2,
@@ -26,6 +26,7 @@ export function ConflictDiagnosticsPanel({
   summary = {},
   brands = [],
   employees = [],
+  severityOverride = null,
   onInspectDate,
   onFindCover,
 }) {
@@ -33,6 +34,12 @@ export function ConflictDiagnosticsPanel({
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [brandFilter, setBrandFilter] = useState('ALL');
   const [employeeFilter, setEmployeeFilter] = useState('ALL');
+
+  useEffect(() => {
+    if (severityOverride?.value) {
+      setSeverityFilter(severityOverride.value);
+    }
+  }, [severityOverride]);
 
   const categoryCounts = useMemo(() => {
     if (summary.byCategory) return summary.byCategory;
@@ -83,7 +90,7 @@ export function ConflictDiagnosticsPanel({
     <Card className="p-4 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
             {conflicts.length > 0 ? (
               <ShieldAlert className="h-4 w-4 text-rose-600" />
             ) : (
@@ -91,41 +98,48 @@ export function ConflictDiagnosticsPanel({
             )}
             Conflict Diagnostics ({conflicts.length})
           </h3>
-          <p className="text-xs text-slate-500">
-            Mandatory constraint errors block publishing. Filter by rule type, brand, or
-            employee and click Inspect Day to jump straight to that schedule date.
+          <p className="text-xs text-zinc-500">
+            Blocking errors must be resolved before publishing. Click Find Cover
+            or Inspect Day to fix an item.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {['ALL', 'ERROR', 'WARNING'].map((lvl) => (
-            <Button
-              key={lvl}
-              size="sm"
-              variant={severityFilter === lvl ? 'primary' : 'secondary'}
-              onClick={() => setSeverityFilter(lvl)}
-            >
-              {lvl === 'ALL'
-                ? `All (${conflicts.length})`
-                : lvl === 'ERROR'
-                  ? `Errors (${summary.errorCount ?? 0})`
-                  : `Warnings (${summary.warningCount ?? 0})`}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1">
+          {['ALL', 'ERROR', 'WARNING'].map((lvl) => {
+            const active = severityFilter === lvl;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setSeverityFilter(lvl)}
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition ${
+                  active
+                    ? 'bg-white text-zinc-950 shadow-xs'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {lvl === 'ALL'
+                  ? `All (${conflicts.length})`
+                  : lvl === 'ERROR'
+                    ? `Errors (${summary.errorCount ?? 0})`
+                    : `Warnings (${summary.warningCount ?? 0})`}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {conflicts.length > 0 && (
-        <div className="space-y-2.5 border-t border-slate-100 pt-3">
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
           {activeCategories.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setCategoryFilter('ALL')}
-                className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                   categoryFilter === 'ALL'
-                    ? 'border-indigo-600 bg-indigo-600 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-zinc-900 bg-zinc-900 text-white'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100'
                 }`}
               >
                 All Categories
@@ -140,10 +154,10 @@ export function ConflictDiagnosticsPanel({
                     onClick={() =>
                       setCategoryFilter((prev) => (prev === cat ? 'ALL' : cat))
                     }
-                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                       isSelected
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
                     }`}
                   >
                     {meta.label} ({categoryCounts[cat]})
@@ -158,7 +172,7 @@ export function ConflictDiagnosticsPanel({
               aria-label="Filter conflicts by brand"
               value={brandFilter}
               onChange={(e) => setBrandFilter(e.target.value)}
-              className={`${inputClassName} w-full sm:w-52`}
+              className={`${inputClassName} w-full sm:w-48`}
             >
               <option value="ALL">All Brands</option>
               {brands.map((b) => (
@@ -193,7 +207,7 @@ export function ConflictDiagnosticsPanel({
       )}
 
       {filteredConflicts.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-3 text-xs text-emerald-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs text-emerald-900">
           <span>
             {conflicts.length === 0
               ? 'Zero constraint violations or warnings found. This roster is ready to publish.'
@@ -206,42 +220,43 @@ export function ConflictDiagnosticsPanel({
           )}
         </div>
       ) : (
-        <div className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+        <div className="max-h-[540px] space-y-2 overflow-y-auto pr-1">
           {filteredConflicts.map((cf) => {
             const catMeta = CATEGORY_META[cf.category] ?? {
               label: cf.category,
               tone: 'slate',
             };
+            const isError = cf.severity === 'ERROR';
             return (
               <div
                 key={cf.id}
-                className={`rounded-lg border px-3 py-2.5 text-xs ${
-                  cf.severity === 'ERROR'
-                    ? 'border-rose-200 bg-rose-50/70 text-rose-950'
-                    : 'border-amber-200 bg-amber-50/70 text-amber-950'
+                className={`rounded-lg border border-l-[3px] px-3 py-2.5 text-xs ${
+                  isError
+                    ? 'border-zinc-200 border-l-rose-500 bg-white text-zinc-900'
+                    : 'border-zinc-200 border-l-amber-500 bg-white text-zinc-900'
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                    <Badge tone={cf.severity === 'ERROR' ? 'rose' : 'amber'}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={isError ? 'rose' : 'amber'}>
                       {cf.severity}
                     </Badge>
-                    <Badge tone={catMeta.tone}>{catMeta.label}</Badge>
+                    <Badge tone="slate">{catMeta.label}</Badge>
                     {cf.date && (
-                      <Badge tone="slate" className="font-mono">
+                      <span className="font-mono text-[11px] font-medium text-zinc-600">
                         {cf.date}
-                      </Badge>
+                      </span>
                     )}
                     {cf.brandName && (
-                      <Badge tone="sky">
+                      <Badge tone="teal">
                         {cf.brandName}
                         {cf.processCode ? ` · ${cf.processCode}` : ''}
                       </Badge>
                     )}
                     {cf.employee && (
-                      <Badge tone="indigo">
-                        {cf.employee.fullName} ({cf.employee.employeeCode})
-                      </Badge>
+                      <span className="text-[11px] font-medium text-zinc-700">
+                        · {cf.employee.fullName} ({cf.employee.employeeCode})
+                      </span>
                     )}
                   </div>
 
@@ -253,7 +268,7 @@ export function ConflictDiagnosticsPanel({
                       onFindCover && (
                         <Button
                           size="sm"
-                          variant="secondary"
+                          variant="primary"
                           onClick={() =>
                             onFindCover(cf.brandProcessId, cf.date)
                           }
@@ -281,10 +296,10 @@ export function ConflictDiagnosticsPanel({
                   </div>
                 </div>
 
-                <p className="mt-1.5 font-semibold text-slate-900">{cf.title}</p>
-                <p className="mt-0.5 text-slate-700">{cf.explanation}</p>
+                <p className="mt-1.5 font-semibold text-zinc-900">{cf.title}</p>
+                <p className="mt-0.5 text-zinc-600">{cf.explanation}</p>
                 {cf.suggestedAction && (
-                  <p className="mt-0.5 text-slate-600">
+                  <p className="mt-0.5 text-zinc-500">
                     Suggested fix: {cf.suggestedAction}
                   </p>
                 )}

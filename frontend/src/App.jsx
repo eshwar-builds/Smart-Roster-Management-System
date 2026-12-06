@@ -5,7 +5,6 @@ import {
   CalendarDays,
   CalendarRange,
   CheckCircle2,
-  Database,
   Link2,
   RefreshCw,
   Users,
@@ -16,11 +15,12 @@ import { BrandsProcessesView } from './components/management/BrandsProcessesView
 import { TeamManagementView } from './components/management/TeamManagementView';
 import { WorkingRulesView } from './components/management/WorkingRulesView';
 import { RosterGeneratorView } from './components/roster/RosterGeneratorView';
-import { Badge, Button, Card } from './components/ui/primitives';
+import { Button, Card } from './components/ui/primitives';
 import { api } from './lib/api';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState('team');
+  // Roster is the main Home workspace; operational catalogs live in secondary setup tabs.
+  const [activeTab, setActiveTab] = useState('roster');
   const [health, setHealth] = useState(null);
   const [pods, setPods] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -39,19 +39,8 @@ export function App() {
   }, []);
 
   const refreshAll = useCallback(async () => {
-    try {
-      const [
-        healthRes,
-        podsRes,
-        employeesRes,
-        shiftsRes,
-        processesRes,
-        brandsRes,
-        assignmentsRes,
-        holidaysRes,
-        leavesRes,
-        rostersRes,
-      ] = await Promise.all([
+    async function loadWorkspaceOnce() {
+      return Promise.all([
         api.health(),
         api.pods.list(),
         api.employees.list(),
@@ -63,6 +52,30 @@ export function App() {
         api.leaves.list(),
         api.rosters.list(),
       ]);
+    }
+
+    try {
+      let results;
+      try {
+        results = await loadWorkspaceOnce();
+      } catch {
+        // Retry once after Neon free-tier compute auto-suspend wakeup
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        results = await loadWorkspaceOnce();
+      }
+
+      const [
+        healthRes,
+        podsRes,
+        employeesRes,
+        shiftsRes,
+        processesRes,
+        brandsRes,
+        assignmentsRes,
+        holidaysRes,
+        leavesRes,
+        rostersRes,
+      ] = results;
 
       setHealth(healthRes);
       setPods(podsRes);
@@ -94,42 +107,73 @@ export function App() {
     void refreshAll();
   }, [refreshAll]);
 
-  const singleResourceCount = useMemo(
-    () => brands.filter((b) => b.teamStructure === 'SINGLE_RESOURCE').length,
-    [brands],
+  const activeAssignmentsCount = useMemo(
+    () => assignments.filter((a) => a.isActive).length,
+    [assignments],
   );
-  const multiEmployeeCount = useMemo(
-    () =>
-      brands.filter(
-        (b) =>
-          b.teamStructure === 'MULTI_EMPLOYEE_SPLIT' ||
-          b.teamStructure === 'MULTI_EMPLOYEE_SHARED',
-      ).length,
-    [brands],
-  );
+
+  const setupTabs = [
+    {
+      id: 'team',
+      label: 'Team & Pods',
+      icon: Users,
+      count: employees.length,
+    },
+    {
+      id: 'brands',
+      label: 'Brands & Shifts',
+      icon: Briefcase,
+      count: brands.length,
+    },
+    {
+      id: 'assignments',
+      label: 'Assignments',
+      icon: Link2,
+      count: activeAssignmentsCount,
+    },
+    {
+      id: 'rules',
+      label: 'Rules & Leaves',
+      icon: CalendarDays,
+      count: holidays.length + leaves.length,
+    },
+  ];
+
+  const isConnected = health?.database === 'connected';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-indigo-600 uppercase">
-              DataStraw Operations Workspace
-            </p>
-            <h1 className="text-xl font-bold text-slate-900">
-              Smart Roster Management System
-            </h1>
+    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-xs font-semibold tracking-tight text-white">
+              DS
+            </div>
+            <div>
+              <h1 className="text-sm font-semibold tracking-tight text-zinc-900 sm:text-base">
+                Smart Roster
+              </h1>
+              <p className="text-[11px] text-zinc-500">
+                DataStraw CX &amp; D2C Operations
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Badge
-              tone={health?.database === 'connected' ? 'emerald' : 'rose'}
+          <div className="flex items-center gap-2.5">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                isConnected
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-rose-200 bg-rose-50 text-rose-800'
+              }`}
             >
-              <Database className="h-3.5 w-3.5" />
-              {health?.database === 'connected'
-                ? 'Neon DB Connected'
-                : 'Backend / DB Offline'}
-            </Badge>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isConnected ? 'bg-emerald-600' : 'bg-rose-600'
+                }`}
+              />
+              {isConnected ? 'Neon DB Connected' : 'Backend / DB Offline'}
+            </div>
             <Button
               variant="secondary"
               size="sm"
@@ -140,18 +184,72 @@ export function App() {
             </Button>
           </div>
         </div>
+
+        <nav
+          aria-label="Workspace navigation"
+          className="border-t border-zinc-100 bg-white"
+        >
+          <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setActiveTab('roster')}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                activeTab === 'roster'
+                  ? 'border-zinc-900 text-zinc-950'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-800'
+              }`}
+            >
+              <CalendarRange className="h-4 w-4" />
+              <span>Monthly Roster</span>
+              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-700">
+                {rosters.length}
+              </span>
+            </button>
+
+            <span
+              className="mx-2 h-4 w-px shrink-0 bg-zinc-200"
+              aria-hidden="true"
+            />
+            <span className="mr-1 hidden text-[11px] font-medium tracking-wider text-zinc-400 uppercase sm:inline">
+              Setup
+            </span>
+
+            {setupTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                    isActive
+                      ? 'border-zinc-900 text-zinc-950 font-semibold'
+                      : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-600">
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         {banner && (
           <div
             role="status"
-            className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${
+            className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs sm:text-sm ${
               banner.type === 'error'
-                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                ? 'border-rose-200 bg-rose-50 text-rose-900'
                 : banner.type === 'warning'
                   ? 'border-amber-200 bg-amber-50 text-amber-900'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-900'
             }`}
           >
             <div className="flex items-center gap-2">
@@ -167,117 +265,27 @@ export function App() {
             <button
               type="button"
               onClick={() => setBanner(null)}
-              className="cursor-pointer text-xs font-medium underline"
+              className="cursor-pointer text-xs font-medium underline opacity-80 hover:opacity-100"
             >
               Dismiss
             </button>
           </div>
         )}
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">
-              Pods &amp; Employees
-            </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {employees.length}
-            </p>
-            <p className="text-xs text-slate-500">across {pods.length} pod(s)</p>
-          </Card>
-
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">D2C Brands</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {brands.length}
-            </p>
-            <p className="text-xs text-slate-500">
-              {singleResourceCount} single · {multiEmployeeCount} multi
-            </p>
-          </Card>
-
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">
-              Processes &amp; Shifts
-            </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {processes.length}
-            </p>
-            <p className="text-xs text-slate-500">{shifts.length} shift rule(s)</p>
-          </Card>
-
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">
-              Active Assignments
-            </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {assignments.filter((a) => a.isActive).length}
-            </p>
-            <p className="text-xs text-slate-500">
-              {assignments.length} total link(s)
-            </p>
-          </Card>
-
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">
-              Holidays &amp; Leaves
-            </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {holidays.length}
-            </p>
-            <p className="text-xs text-slate-500">
-              {leaves.filter((l) => l.status === 'APPROVED').length} approved
-              leave/comp-off(s)
-            </p>
-          </Card>
-        </section>
-
-        <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          <Button
-            variant={activeTab === 'team' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('team')}
-          >
-            <Users className="h-4 w-4" />
-            Pods &amp; Employees
-          </Button>
-          <Button
-            variant={activeTab === 'brands' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('brands')}
-          >
-            <Briefcase className="h-4 w-4" />
-            Brands, Processes &amp; Shifts
-          </Button>
-          <Button
-            variant={activeTab === 'assignments' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('assignments')}
-          >
-            <Link2 className="h-4 w-4" />
-            Resource Assignments
-          </Button>
-          <Button
-            variant={activeTab === 'rules' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('rules')}
-          >
-            <CalendarDays className="h-4 w-4" />
-            Working Rules &amp; Leaves
-          </Button>
-          <Button
-            variant={activeTab === 'roster' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('roster')}
-          >
-            <CalendarRange className="h-4 w-4" />
-            Monthly Roster ({rosters.length})
-          </Button>
-        </nav>
-
         {loading ? (
-          <Card className="p-10 text-center text-sm text-slate-500">
-            Loading operations data...
+          <Card className="p-12 text-center text-sm text-zinc-500">
+            Loading operations workspace...
           </Card>
+        ) : activeTab === 'roster' ? (
+          <RosterGeneratorView
+            rosters={rosters}
+            pods={pods}
+            brands={brands}
+            employees={employees}
+            onRefresh={refreshAll}
+            onNotify={notify}
+            onOpenSetup={(tab) => setActiveTab(tab)}
+          />
         ) : activeTab === 'team' ? (
           <TeamManagementView
             pods={pods}
@@ -302,20 +310,12 @@ export function App() {
             onRefresh={refreshAll}
             onNotify={notify}
           />
-        ) : activeTab === 'rules' ? (
+        ) : (
           <WorkingRulesView
             brands={brands}
             employees={employees}
             holidays={holidays}
             leaves={leaves}
-            onRefresh={refreshAll}
-            onNotify={notify}
-          />
-        ) : (
-          <RosterGeneratorView
-            rosters={rosters}
-            brands={brands}
-            employees={employees}
             onRefresh={refreshAll}
             onNotify={notify}
           />

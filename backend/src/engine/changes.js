@@ -4,6 +4,7 @@ import {
   findEmployeeAbsenceOnDate,
   isEmployeeActiveOnDate,
   parseIsoDateParts,
+  resolveCalendarConfig,
 } from './calendar.js';
 import { assignmentActiveOnDate, buildMonthDates } from './dateHelpers.js';
 import { diffValidationStates, validateRoster } from './validator.js';
@@ -286,9 +287,12 @@ export function analyzeRosterChangeImpact({
 
   let updatedEntries = [...entries];
   let effectiveLeaves = [...leavesAndCompOffs];
+  let effectiveBrands = brands;
   let changedEntries = [];
   let affectedDates = [];
   let affectedEmp = null;
+  let affectedBrandProcess = null;
+  let targetBrandProcessId = null;
 
   if (changeType === 'EMPLOYEE_ABSENCE') {
     const {
@@ -374,6 +378,112 @@ export function analyzeRosterChangeImpact({
         reason: noteText,
       });
     }
+  } else if (changeType === 'BRAND_REQUIREMENT') {
+    const {
+      brandProcessId,
+      ruleScope = 'SPECIFIC_DATE',
+      specificDate,
+      minStaff,
+      calendarType,
+      operatingWeekdays,
+      obeysPublicHolidays,
+      reason = null,
+    } = change ?? {};
+
+    const targetBp = bpById.get(brandProcessId);
+    if (!targetBp) {
+      throw new Error(`Brand process not found: ${brandProcessId}`);
+    }
+    targetBrandProcessId = targetBp.id;
+
+    const validDates = new Set(monthDates.map((d) => d.date));
+    if (ruleScope === 'SPECIFIC_DATE') {
+      if (!specificDate || !validDates.has(specificDate)) {
+        throw new Error(
+          `Date ${specificDate ?? '(missing)'} does not belong to ${year}-${String(month).padStart(2, '0')}.`,
+        );
+      }
+      affectedDates = [specificDate];
+    } else {
+      affectedDates = monthDates.map((d) => d.date);
+    }
+
+    const nextMinStaff =
+      minStaff !== undefined && minStaff !== null
+        ? Number(minStaff)
+        : targetBp.defaultMinStaff ?? 1;
+    if (!Number.isInteger(nextMinStaff) || nextMinStaff < 1 || nextMinStaff > 20) {
+      throw new Error('Minimum staff must be an integer between 1 and 20.');
+    }
+
+    let resolvedCalendar = null;
+    if (ruleScope === 'WHOLE_MONTH' && calendarType) {
+      resolvedCalendar = resolveCalendarConfig({
+        calendarType,
+        operatingWeekdays: operatingWeekdays ?? targetBp.operatingWeekdays,
+        obeysPublicHolidays:
+          obeysPublicHolidays !== undefined
+            ? obeysPublicHolidays
+            : targetBp.obeysPublicHolidays,
+      });
+    }
+
+    const noteText =
+      reason?.trim() ||
+      (ruleScope === 'SPECIFIC_DATE'
+        ? `Peak / rule override (${nextMinStaff} staff)`
+        : 'Mid-month brand rule update');
+
+    effectiveBrands = brands.map((brand) => {
+      if (brand.id !== targetBp.brandId) return brand;
+      return {
+        ...brand,
+        brandProcesses: (brand.brandProcesses ?? []).map((bp) => {
+          if (bp.id !== targetBp.id) return bp;
+          if (ruleScope === 'SPECIFIC_DATE') {
+            const remainingOverrides = (bp.staffingOverrides ?? []).filter(
+              (ov) =>
+                !(
+                  ov.overrideType === 'SPECIFIC_DATE' &&
+                  ov.specificDate === specificDate
+                ),
+            );
+            return {
+              ...bp,
+              staffingOverrides: [
+                ...remainingOverrides,
+                {
+                  id: '__SIMULATED_OVERRIDE__',
+                  overrideType: 'SPECIFIC_DATE',
+                  weekday: null,
+                  specificDate,
+                  minStaff: nextMinStaff,
+                  reason: noteText,
+                },
+              ],
+            };
+          }
+
+          return {
+            ...bp,
+            defaultMinStaff: nextMinStaff,
+            ...(resolvedCalendar ?? {}),
+          };
+        }),
+      };
+    });
+
+    affectedBrandProcess = {
+      id: targetBp.id,
+      brandId: targetBp.brandId,
+      brandName: targetBp.brandName,
+      processCode: targetBp.processCode,
+      processName: targetBp.processName,
+      ruleScope,
+      specificDate: ruleScope === 'SPECIFIC_DATE' ? specificDate : null,
+      minStaff: nextMinStaff,
+      calendarType: resolvedCalendar?.calendarType ?? targetBp.calendarType,
+    };
   } else if (changeType !== 'LIVE_SNAPSHOT_SYNC') {
     throw new Error(`Unsupported changeType: ${changeType}`);
   }
@@ -383,7 +493,7 @@ export function analyzeRosterChangeImpact({
     month,
     entries: updatedEntries,
     employees,
-    brands,
+    brands: effectiveBrands,
     assignments,
     holidays,
     leavesAndCompOffs: effectiveLeaves,
@@ -396,6 +506,9 @@ export function analyzeRosterChangeImpact({
 
   const afterCovByKey = new Map(
     afterValidation.coverages.map((c) => [`${c.brandProcessId}:${c.date}`, c]),
+  );
+  const beforeCovByKey = new Map(
+    beforeValidation.coverages.map((c) => [`${c.brandProcessId}:${c.date}`, c]),
   );
   const beforeEntryByKey = new Map(
     entries.map((e) => [`${e.employeeId}:${e.date}`, e]),
@@ -441,7 +554,7 @@ export function analyzeRosterChangeImpact({
             month,
             entries: updatedEntries,
             employees,
-            brands,
+            brands: effectiveBrands,
             assignments,
             holidays,
             leavesAndCompOffs: effectiveLeaves,
@@ -464,6 +577,64 @@ export function analyzeRosterChangeImpact({
             topCandidates: candidates.eligible.slice(0, 5),
           });
         }
+      }
+    }
+  } else if (changeType === 'BRAND_REQUIREMENT' && targetBrandProcessId) {
+    const bp = bpById.get(targetBrandProcessId);
+    for (const date of affectedDates) {
+      const afterCov = afterCovByKey.get(`${targetBrandProcessId}:${date}`);
+      const beforeCov = beforeCovByKey.get(`${targetBrandProcessId}:${date}`);
+      if (!afterCov || !afterCov.isOperatingDay) continue;
+
+      const changedRule =
+        beforeCov?.isOperatingDay !== afterCov.isOperatingDay ||
+        beforeCov?.requiredStaff !== afterCov.requiredStaff;
+
+      if (afterCov.coverageStatus === 'COVERED') {
+        if (changedRule || affectedDates.length === 1) {
+          absorbedSlots.push({
+            date,
+            brandId: bp.brandId,
+            brandName: bp.brandName,
+            brandProcessId: bp.id,
+            processCode: bp.processCode,
+            teamStructure: bp.teamStructure,
+            requiredStaff: afterCov.requiredStaff,
+            remainingStaff: afterCov.assignedStaff,
+            status: 'ABSORBED_BY_TEAM',
+          });
+        }
+      } else {
+        const candidates =
+          deficitSlots.length < 5
+            ? findCoverCandidatesForSlot({
+                year,
+                month,
+                entries: updatedEntries,
+                employees,
+                brands: effectiveBrands,
+                assignments,
+                holidays,
+                leavesAndCompOffs: effectiveLeaves,
+                brandProcessId: bp.id,
+                date,
+              })
+            : { eligible: [] };
+        deficitSlots.push({
+          date,
+          brandId: bp.brandId,
+          brandName: bp.brandName,
+          brandProcessId: bp.id,
+          processCode: bp.processCode,
+          teamStructure: bp.teamStructure,
+          shiftName: bp.shift?.name ?? 'Flexible (Daily)',
+          isSingleResourceBrand: bp.teamStructure === 'SINGLE_RESOURCE',
+          requiredStaff: afterCov.requiredStaff,
+          remainingStaff: afterCov.assignedStaff,
+          deficit: Math.max(0, afterCov.requiredStaff - afterCov.assignedStaff),
+          coverageStatus: afterCov.coverageStatus,
+          topCandidates: candidates.eligible.slice(0, 5),
+        });
       }
     }
   } else {
@@ -517,6 +688,7 @@ export function analyzeRosterChangeImpact({
           fullName: affectedEmp.fullName,
         }
       : null,
+    affectedBrandProcess,
     affectedDates,
     changedEntries,
     untouchedEmployeesCount,

@@ -1,12 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarDays,
   CalendarRange,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  GitCompareArrows,
+  LayoutGrid,
   Pencil,
   Play,
+  Plus,
   RefreshCw,
   Send,
+  ShieldAlert,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
@@ -37,13 +44,13 @@ function dayStatusBadge(status) {
     case 'WORKING':
       return <Badge tone="emerald">Working</Badge>;
     case 'WEEKLY_OFF':
-      return <Badge tone="sky">Weekly Off</Badge>;
+      return <Badge tone="slate">Weekly Off</Badge>;
     case 'PUBLIC_HOLIDAY':
-      return <Badge tone="indigo">Public Holiday</Badge>;
+      return <Badge tone="teal">Public Holiday</Badge>;
     case 'PLANNED_LEAVE':
       return <Badge tone="amber">Planned Leave</Badge>;
     case 'COMP_OFF':
-      return <Badge tone="indigo">Comp-Off</Badge>;
+      return <Badge tone="sky">Comp-Off</Badge>;
     default:
       return <Badge tone="rose">Unavailable</Badge>;
   }
@@ -64,14 +71,17 @@ function coverageBadge(status) {
 
 export function RosterGeneratorView({
   rosters,
+  pods = [],
   brands,
   employees,
   onRefresh,
   onNotify,
+  onOpenSetup,
 }) {
   const [year, setYear] = useState(2026);
   const [month, setMonth] = useState(12);
   const [generating, setGenerating] = useState(false);
+  const [showGenerateDrawer, setShowGenerateDrawer] = useState(false);
 
   const [selectedRunId, setSelectedRunId] = useState('');
   const [activeRoster, setActiveRoster] = useState(null);
@@ -80,17 +90,20 @@ export function RosterGeneratorView({
   const [publishing, setPublishing] = useState(false);
   const [publishBlockMessage, setPublishBlockMessage] = useState('');
 
+  // Focused Priority Workspace Tabs: schedule -> conflicts -> daily -> changes
+  const [workspaceTab, setWorkspaceTab] = useState('schedule');
+  const [severityOverride, setSeverityOverride] = useState(null);
   const [previewMode, setPreviewMode] = useState('coverage');
   const [selectedDate, setSelectedDate] = useState('');
   const [editTarget, setEditTarget] = useState(null);
   const [selectedGapTarget, setSelectedGapTarget] = useState(null);
-  const previewSectionRef = useRef(null);
 
   useEffect(() => {
     if (rosters.length === 0) {
       setSelectedRunId('');
       setActiveRoster(null);
       setPublishBlockMessage('');
+      setShowGenerateDrawer(true);
       return;
     }
     const exists = rosters.some((r) => r.id === selectedRunId);
@@ -130,6 +143,7 @@ export function RosterGeneratorView({
       await onRefresh();
       setActiveRoster(generated);
       setSelectedRunId(generated.id);
+      setShowGenerateDrawer(false);
       const firstDate =
         generated.coverages?.[0]?.date ?? generated.entries?.[0]?.date ?? '';
       setSelectedDate(firstDate);
@@ -227,10 +241,7 @@ export function RosterGeneratorView({
   function jumpToDatePreview(date, targetMode) {
     setSelectedDate(date);
     setPreviewMode(targetMode);
-    previewSectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
+    setWorkspaceTab('daily');
   }
 
   function handleInspectDate(date, _employeeId, hasBrandProcess) {
@@ -262,14 +273,18 @@ export function RosterGeneratorView({
     await onRefresh();
     const gapCount = report.deficitSlots?.length ?? 0;
     const absorbedCount = report.absorbedSlots?.length ?? 0;
+    const subjectLabel = report.affectedEmployee?.fullName
+      ?? (report.affectedBrandProcess
+        ? `${report.affectedBrandProcess.brandName} · ${report.affectedBrandProcess.processCode}`
+        : 'change');
     if (gapCount > 0) {
       onNotify(
-        `Applied change for ${report.affectedEmployee?.fullName ?? 'employee'}: ${gapCount} gap slot(s) need cover (${report.untouchedEmployeesCount} teammates preserved).`,
+        `Applied change for ${subjectLabel}: ${gapCount} gap slot(s) need cover (${report.untouchedEmployeesCount} teammates preserved).`,
         'warning',
       );
     } else if (absorbedCount > 0) {
       onNotify(
-        `Applied change cleanly — remaining teammates absorbed all ${absorbedCount} slot(s) with zero new gaps!`,
+        `Applied change for ${subjectLabel} cleanly — all ${absorbedCount} slot(s) remain covered!`,
       );
     } else {
       onNotify('Applied mid-month roster change cleanly.');
@@ -284,6 +299,8 @@ export function RosterGeneratorView({
     ]);
     return [...set].sort();
   }, [activeRoster]);
+
+  const currentDateIdx = availableDates.indexOf(selectedDate);
 
   const brandProcessNameById = useMemo(() => {
     const map = new Map();
@@ -310,141 +327,68 @@ export function RosterGeneratorView({
     return (activeRoster.entries ?? []).filter((e) => e.date === selectedDate);
   }, [activeRoster, selectedDate]);
 
+  const activeEmployeeCount = useMemo(
+    () => employees.filter((e) => e.isActive).length,
+    [employees],
+  );
+  const singleBrandCount = useMemo(
+    () => brands.filter((b) => b.teamStructure === 'SINGLE_RESOURCE').length,
+    [brands],
+  );
+  const multiBrandCount = useMemo(
+    () => brands.length - singleBrandCount,
+    [brands.length, singleBrandCount],
+  );
+  const openGapCount =
+    (activeRoster?.summary?.uncoveredSlotCount ?? 0) +
+    (activeRoster?.summary?.understaffedSlotCount ?? 0);
+
   return (
-    <div className="space-y-6">
-      <Card className="p-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <CalendarRange className="h-4 w-4 text-indigo-600" />
-              Generate Monthly Roster
-            </h2>
-            <p className="text-xs text-slate-500">
-              Pick a month and year to generate daily working schedules, weekly offs,
-              and brand coverage checks.
+    <div className="space-y-4">
+      {/* Layer 1: Hero Month Header & Action Bar */}
+      <Card className="p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold tracking-wider text-teal-800 uppercase">
+              Operations Schedule Workspace
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-950 sm:text-2xl">
+                <CalendarRange className="h-5 w-5 text-zinc-800" />
+                {activeRoster ? `${activeRoster.label} (v${activeRoster.version})` : 'Monthly Roster'}
+              </h2>
+
+              {activeRoster && (
+                activeRoster.status === 'PUBLISHED' ? (
+                  <Badge tone="emerald">Published</Badge>
+                ) : activeRoster.isPublishable ? (
+                  <Badge tone="teal">Validated · Ready to Publish</Badge>
+                ) : (
+                  <Badge tone="rose">
+                    Blocked · {activeRoster.summary.errorCount} Mandatory Alert(s)
+                  </Badge>
+                )
+              )}
+            </div>
+            <p className="text-xs text-zinc-600 sm:text-sm">
+              {activeRoster && !activeRoster.isPublishable
+                ? `Review ${openGapCount} uncovered/short slot(s) in Conflicts & Resolution (for example, 365-day single-staff brands on days off) or click any matrix cell to assign cover.`
+                : 'Inspect full-month team schedules, resolve staffing gaps, or simulate mid-month availability and brand rule changes.'}
             </p>
           </div>
 
-          <form
-            onSubmit={(e) => void handleGenerate(e)}
-            className="flex flex-wrap items-end gap-3"
-          >
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Month
-              </label>
-              <select
-                value={month}
-                onChange={(e) => setMonth(Number(e.target.value))}
-                className={`${inputClassName} w-40`}
-              >
-                {MONTH_OPTIONS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Year
-              </label>
-              <input
-                type="number"
-                min={2024}
-                max={2035}
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
-                className={`${inputClassName} w-28`}
-              />
-            </div>
-            <Button type="submit" disabled={generating || employees.length === 0}>
-              <Play className="h-4 w-4" />
-              {generating ? 'Generating...' : 'Generate Monthly Roster'}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowGenerateDrawer((v) => !v)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Generate Month
             </Button>
-          </form>
-        </div>
 
-        {rosters.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-            <span className="text-xs font-medium text-slate-600">
-              Saved Rosters:
-            </span>
-            {rosters.map((run) => {
-              const isSelected = run.id === selectedRunId;
-              return (
-                <div
-                  key={run.id}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
-                    isSelected
-                      ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
-                      : 'border-slate-200 bg-white text-slate-700'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => void loadRosterDetail(run.id)}
-                    className="cursor-pointer font-medium"
-                  >
-                    {run.label} (v{run.version})
-                  </button>
-                  <Badge
-                    tone={
-                      run.status === 'PUBLISHED'
-                        ? 'indigo'
-                        : run.summary.errorCount > 0
-                          ? 'amber'
-                          : 'emerald'
-                    }
-                  >
-                    {run.status === 'PUBLISHED'
-                      ? 'Published'
-                      : `${run.summary.coverageRate}%`}
-                  </Badge>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteRun(run)}
-                    className="cursor-pointer text-slate-400 hover:text-rose-600"
-                    aria-label={`Delete ${run.label}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
-      {loadingDetail ? (
-        <Card className="p-8 text-center text-sm text-slate-500">
-          Loading monthly roster details...
-        </Card>
-      ) : !activeRoster ? (
-        <Card className="p-8 text-center text-sm text-slate-500">
-          No monthly roster generated yet. Choose a month above and click{' '}
-          <strong>Generate Monthly Roster</strong>.
-        </Card>
-      ) : (
-        <>
-          <Card className="p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-slate-900">
-                  {activeRoster.label} (v{activeRoster.version})
-                </span>
-                {activeRoster.status === 'PUBLISHED' ? (
-                  <Badge tone="emerald">Published</Badge>
-                ) : activeRoster.isPublishable ? (
-                  <Badge tone="indigo">Validated · Ready to Publish</Badge>
-                ) : (
-                  <Badge tone="rose">
-                    Blocked · {activeRoster.summary.errorCount} Mandatory Error(s)
-                  </Badge>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
+            {activeRoster && (
+              <>
                 <Button
                   size="sm"
                   variant="secondary"
@@ -477,299 +421,568 @@ export function RosterGeneratorView({
                     {publishing ? 'Publishing...' : 'Publish Roster'}
                   </Button>
                 )}
-              </div>
-            </div>
-
-            {publishBlockMessage && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
-              >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                <span>{publishBlockMessage}</span>
-              </div>
+              </>
             )}
-          </Card>
+          </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {showGenerateDrawer && (
+          <form
+            onSubmit={(e) => void handleGenerate(e)}
+            className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3"
+          >
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
+                Month
+              </label>
+              <select
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+                className={`${inputClassName} w-40`}
+              >
+                {MONTH_OPTIONS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
+                Year
+              </label>
+              <input
+                type="number"
+                min={2024}
+                max={2035}
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+                className={`${inputClassName} w-24`}
+              />
+            </div>
+            <Button type="submit" disabled={generating || employees.length === 0}>
+              <Play className="h-3.5 w-3.5" />
+              {generating ? 'Generating...' : 'Generate Monthly Roster'}
+            </Button>
+            {rosters.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowGenerateDrawer(false)}
+              >
+                Cancel
+              </Button>
+            )}
+          </form>
+        )}
+
+        {rosters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-2.5">
+            <span className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+              Saved Months:
+            </span>
+            {rosters.map((run) => {
+              const isSelected = run.id === selectedRunId;
+              return (
+                <div
+                  key={run.id}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs ${
+                    isSelected
+                      ? 'border-zinc-900 bg-zinc-900 text-white'
+                      : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => void loadRosterDetail(run.id)}
+                    className="cursor-pointer font-medium"
+                  >
+                    {run.label} (v{run.version})
+                  </button>
+                  <span
+                    className={`rounded px-1 py-0.5 font-mono text-[10px] ${
+                      isSelected
+                        ? 'bg-white/15 text-white'
+                        : 'bg-zinc-100 text-zinc-700'
+                    }`}
+                  >
+                    {run.status === 'PUBLISHED'
+                      ? 'Published'
+                      : `${run.summary.coverageRate}%`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteRun(run)}
+                    className={`cursor-pointer ${
+                      isSelected
+                        ? 'text-zinc-300 hover:text-rose-300'
+                        : 'text-zinc-400 hover:text-rose-600'
+                    }`}
+                    aria-label={`Delete ${run.label}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {publishBlockMessage && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <span>{publishBlockMessage}</span>
+          </div>
+        )}
+      </Card>
+
+      {loadingDetail ? (
+        <Card className="p-10 text-center text-sm text-zinc-500">
+          Loading monthly roster details...
+        </Card>
+      ) : !activeRoster ? (
+        <Card className="p-10 text-center text-sm text-zinc-500">
+          No monthly roster generated yet. Choose a month above and click{' '}
+          <strong>Generate Monthly Roster</strong>.
+        </Card>
+      ) : (
+        <>
+          {/* Layer 2: Executive Health Strip */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">
-                Active Roster ({activeRoster.label})
+              <p className="text-xs font-medium text-zinc-500">
+                Schedule Coverage
               </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {activeRoster.summary.coverageRate}%
-              </p>
-              <p className="text-xs text-slate-500">
-                v{activeRoster.version} · {activeRoster.status.replace(/_/g, ' ')}
-              </p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+                  {activeRoster.summary.coverageRate}%
+                </span>
+                <span className="text-xs text-zinc-500 tabular-nums">
+                  {activeRoster.summary.coveredSlotCount} /{' '}
+                  {activeRoster.summary.operatingSlotCount} slots
+                </span>
+              </div>
             </Card>
-            <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">
-                Covered Open Slots
+
+            <button
+              type="button"
+              onClick={() => {
+                setSeverityOverride({ value: 'ERROR', _ts: Date.now() });
+                setWorkspaceTab('conflicts');
+              }}
+              className="cursor-pointer rounded-lg border border-zinc-200/90 bg-white p-4 text-left transition hover:border-rose-300"
+            >
+              <p className="text-xs font-medium text-zinc-500">
+                Mandatory Alerts
               </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
-                {activeRoster.summary.coveredSlotCount}
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tracking-tight text-rose-700 tabular-nums">
+                  {activeRoster.summary.errorCount}
+                </span>
+                <span className="text-xs text-zinc-500 tabular-nums">
+                  across {openGapCount} gap slot(s) · click to fix
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSeverityOverride({ value: 'WARNING', _ts: Date.now() });
+                setWorkspaceTab('conflicts');
+              }}
+              className="cursor-pointer rounded-lg border border-zinc-200/90 bg-white p-4 text-left transition hover:border-amber-300"
+            >
+              <p className="text-xs font-medium text-zinc-500">
+                Preference Notices
               </p>
-              <p className="text-xs text-slate-500">
-                of {activeRoster.summary.operatingSlotCount} operating process-days
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tracking-tight text-amber-700 tabular-nums">
+                  {activeRoster.summary.warningCount}
+                </span>
+                <span className="text-xs text-zinc-500">
+                  shifted target offs / streaks
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenSetup?.('team')}
+              className="cursor-pointer rounded-lg border border-zinc-200/90 bg-white p-4 text-left transition hover:border-zinc-400"
+            >
+              <p className="text-xs font-medium text-zinc-500">
+                Team &amp; Brand Scope
               </p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">
-                Coverage Gaps / Errors
-              </p>
-              <p className="mt-1 text-2xl font-bold text-rose-700">
-                {activeRoster.summary.errorCount}
-              </p>
-              <p className="text-xs text-slate-500">
-                {activeRoster.summary.uncoveredSlotCount} uncovered ·{' '}
-                {activeRoster.summary.understaffedSlotCount} short
-              </p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">
-                Soft Preference Warnings
-              </p>
-              <p className="mt-1 text-2xl font-bold text-amber-700">
-                {activeRoster.summary.warningCount}
-              </p>
-              <p className="text-xs text-slate-500">
-                shifted flexible offs or streak notes
-              </p>
-            </Card>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+                  {activeEmployeeCount}/{employees.length}
+                </span>
+                <span className="text-xs text-zinc-500">
+                  {pods.length} pods · {singleBrandCount} single / {multiBrandCount} multi
+                </span>
+              </div>
+            </button>
           </div>
 
-          <RosterViewsHub
-            activeRoster={activeRoster}
-            onSelectDay={jumpToDatePreview}
-            onEditCell={({ employeeId, date }) =>
-              setEditTarget({
-                employeeId,
-                date,
-                suggestedBrandProcessId: null,
-                allowEmployeeSwitch: false,
-              })
-            }
-            onNotify={onNotify}
-          />
+          {/* Layer 3: Focused Priority-Ordered Workspace Tabs */}
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100/90 p-1">
+            <button
+              type="button"
+              onClick={() => setWorkspaceTab('schedule')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition sm:text-sm ${
+                workspaceTab === 'schedule'
+                  ? 'bg-white text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Schedule Views
+            </button>
 
-          <ConflictDiagnosticsPanel
-            conflicts={activeRoster.conflicts ?? []}
-            summary={activeRoster.summary ?? {}}
-            brands={brands}
-            employees={employees}
-            onInspectDate={handleInspectDate}
-            onFindCover={(brandProcessId, date) =>
-              setSelectedGapTarget({
-                brandProcessId,
-                date,
-                _ts: Date.now(),
-              })
-            }
-          />
+            <button
+              type="button"
+              onClick={() => setWorkspaceTab('conflicts')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition sm:text-sm ${
+                workspaceTab === 'conflicts'
+                  ? 'bg-white text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Conflicts &amp; Resolution
+              <span
+                className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                  activeRoster.summary.errorCount > 0
+                    ? 'bg-rose-100 text-rose-800'
+                    : 'bg-zinc-200/70 text-zinc-700'
+                }`}
+              >
+                {activeRoster.conflicts.length}
+              </span>
+            </button>
 
-          <ChangeResolutionPanel
-            roster={activeRoster}
-            employees={employees}
-            selectedGapTarget={selectedGapTarget}
-            onAssignCover={({ employeeId, date, brandProcessId }) =>
-              setEditTarget({
-                employeeId,
-                date,
-                suggestedBrandProcessId: brandProcessId,
-                allowEmployeeSwitch: false,
-              })
-            }
-            onRosterUpdated={handleChangeApplied}
-            onNotify={onNotify}
-          />
+            <button
+              type="button"
+              onClick={() => setWorkspaceTab('daily')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition sm:text-sm ${
+                workspaceTab === 'daily'
+                  ? 'bg-white text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              Day-by-Day Inspector
+            </button>
 
-          <div ref={previewSectionRef}>
-          <Card className="p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant={previewMode === 'coverage' ? 'primary' : 'secondary'}
-                  onClick={() => setPreviewMode('coverage')}
-                >
-                  Daily Brand Coverage
-                </Button>
-                <Button
-                  size="sm"
-                  variant={previewMode === 'employees' ? 'primary' : 'secondary'}
-                  onClick={() => setPreviewMode('employees')}
-                >
-                  Daily Employee Statuses
-                </Button>
+            <button
+              type="button"
+              onClick={() => setWorkspaceTab('changes')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition sm:text-sm ${
+                workspaceTab === 'changes'
+                  ? 'bg-white text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <GitCompareArrows className="h-3.5 w-3.5" />
+              Mid-Month Changes
+            </button>
+          </div>
+
+          {workspaceTab === 'schedule' ? (
+            <RosterViewsHub
+              activeRoster={activeRoster}
+              onSelectDay={jumpToDatePreview}
+              onEditCell={({ employeeId, date }) =>
+                setEditTarget({
+                  employeeId,
+                  date,
+                  suggestedBrandProcessId: null,
+                  allowEmployeeSwitch: false,
+                })
+              }
+              onNotify={onNotify}
+            />
+          ) : workspaceTab === 'conflicts' ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-7">
+                <ConflictDiagnosticsPanel
+                  conflicts={activeRoster.conflicts ?? []}
+                  summary={activeRoster.summary ?? {}}
+                  brands={brands}
+                  employees={employees}
+                  severityOverride={severityOverride}
+                  onInspectDate={handleInspectDate}
+                  onFindCover={(brandProcessId, date) =>
+                    setSelectedGapTarget({
+                      brandProcessId,
+                      date,
+                      _ts: Date.now(),
+                    })
+                  }
+                />
               </div>
-
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-medium text-slate-700">
-                  Inspect Day:
-                </label>
-                <select
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className={`${inputClassName} w-44`}
-                >
-                  {availableDates.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
+              <div className="lg:col-span-5">
+                <ChangeResolutionPanel
+                  roster={activeRoster}
+                  employees={employees}
+                  mode="resolver"
+                  selectedGapTarget={selectedGapTarget}
+                  onAssignCover={({ employeeId, date, brandProcessId }) =>
+                    setEditTarget({
+                      employeeId,
+                      date,
+                      suggestedBrandProcessId: brandProcessId,
+                      allowEmployeeSwitch: false,
+                    })
+                  }
+                  onRosterUpdated={handleChangeApplied}
+                  onNotify={onNotify}
+                />
               </div>
             </div>
+          ) : workspaceTab === 'daily' ? (
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('coverage')}
+                    className={`cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition ${
+                      previewMode === 'coverage'
+                        ? 'bg-white text-zinc-950 shadow-xs'
+                        : 'text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    Daily Brand Coverage
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('employees')}
+                    className={`cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition ${
+                      previewMode === 'employees'
+                        ? 'bg-white text-zinc-950 shadow-xs'
+                        : 'text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    Daily Employee Statuses
+                  </button>
+                </div>
 
-            {previewMode === 'coverage' ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                  <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
-                    <tr>
-                      <th className="px-3 py-2.5">Brand &amp; Process</th>
-                      <th className="px-3 py-2.5">Shift</th>
-                      <th className="px-3 py-2.5">Status</th>
-                      <th className="px-3 py-2.5">Staffing</th>
-                      <th className="px-3 py-2.5">Assigned Workers</th>
-                      <th className="px-3 py-2.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {dayCoverages.map((cov) => {
-                      const hasGap =
-                        cov.isOperatingDay &&
-                        (cov.coverageStatus === 'UNCOVERED' ||
-                          cov.coverageStatus === 'UNDERSTAFFED');
-                      return (
-                        <tr key={cov.id} className="hover:bg-slate-50/70">
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={currentDateIdx <= 0}
+                    onClick={() =>
+                      setSelectedDate(availableDates[currentDateIdx - 1])
+                    }
+                    aria-label="Previous day"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </Button>
+                  <select
+                    aria-label="Inspect Day"
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className={`${inputClassName} w-36 font-mono text-xs`}
+                  >
+                    {availableDates.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={
+                      currentDateIdx < 0 ||
+                      currentDateIdx >= availableDates.length - 1
+                    }
+                    onClick={() =>
+                      setSelectedDate(availableDates[currentDateIdx + 1])
+                    }
+                    aria-label="Next day"
+                  >
+                    Next
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              {previewMode === 'coverage' ? (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+                    <thead className="bg-zinc-50 text-xs font-medium text-zinc-600 uppercase">
+                      <tr>
+                        <th className="px-3 py-2.5">Brand &amp; Process</th>
+                        <th className="px-3 py-2.5">Shift</th>
+                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5">Staffing</th>
+                        <th className="px-3 py-2.5">Assigned Workers</th>
+                        <th className="px-3 py-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {dayCoverages.map((cov) => {
+                        const hasGap =
+                          cov.isOperatingDay &&
+                          (cov.coverageStatus === 'UNCOVERED' ||
+                            cov.coverageStatus === 'UNDERSTAFFED');
+                        return (
+                          <tr key={cov.id} className="hover:bg-zinc-50/70">
+                            <td className="px-3 py-2.5 whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <span className="font-medium text-zinc-900">
+                                  {cov.brandName}
+                                </span>
+                                <Badge tone="teal" className="font-mono">
+                                  {cov.processCode}
+                                </Badge>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-xs text-zinc-600 whitespace-nowrap">
+                              {cov.shiftName}
+                            </td>
+                            <td className="px-3 py-2.5 whitespace-nowrap">
+                              {coverageBadge(cov.coverageStatus)}
+                            </td>
+                            <td className="px-3 py-2.5 text-xs text-zinc-700 whitespace-nowrap tabular-nums">
+                              {cov.isOperatingDay
+                                ? `${cov.assignedStaff} / ${cov.requiredStaff} required`
+                                : 'Closed'}
+                            </td>
+                            <td className="px-3 py-2.5 text-xs text-zinc-600">
+                              {cov.assignedEmployeeIds.length === 0
+                                ? cov.isOperatingDay
+                                  ? 'None available'
+                                  : '—'
+                                : cov.assignedEmployeeIds
+                                    .map((id) => employeeNameById.get(id) ?? id)
+                                    .join(', ')}
+                            </td>
+                            <td className="px-3 py-2.5 text-right">
+                              {hasGap ? (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() =>
+                                    setEditTarget({
+                                      employeeId: '',
+                                      date: selectedDate,
+                                      suggestedBrandProcessId: cov.brandProcessId,
+                                      allowEmployeeSwitch: true,
+                                    })
+                                  }
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  Assign Cover
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-zinc-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+                    <thead className="bg-zinc-50 text-xs font-medium text-zinc-600 uppercase">
+                      <tr>
+                        <th className="px-3 py-2.5">Employee</th>
+                        <th className="px-3 py-2.5">Day Status</th>
+                        <th className="px-3 py-2.5">Assigned Processes</th>
+                        <th className="px-3 py-2.5">Notes</th>
+                        <th className="px-3 py-2.5 text-right">Edit</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {dayEntries.map((entry) => (
+                        <tr key={entry.id} className="hover:bg-zinc-50/70">
                           <td className="px-3 py-2.5">
-                            <span className="font-medium text-slate-900">
-                              {cov.brandName}
+                            <span className="font-mono text-xs font-medium text-zinc-500">
+                              {entry.employee.employeeCode}
                             </span>{' '}
-                            <Badge tone="indigo" className="font-mono">
-                              {cov.processCode}
-                            </Badge>
-                          </td>
-                          <td className="px-3 py-2.5 text-xs text-slate-600">
-                            {cov.shiftName}
+                            <span className="font-medium text-zinc-900">
+                              {entry.employee.fullName}
+                            </span>
+                            {entry.isManualOverride && (
+                              <Badge tone="slate" className="ml-1.5 text-[10px]">
+                                Manual
+                              </Badge>
+                            )}
                           </td>
                           <td className="px-3 py-2.5">
-                            {coverageBadge(cov.coverageStatus)}
+                            {dayStatusBadge(entry.dayStatus)}
                           </td>
-                          <td className="px-3 py-2.5 text-xs text-slate-700">
-                            {cov.isOperatingDay
-                              ? `${cov.assignedStaff} / ${cov.requiredStaff} required`
-                              : 'Closed'}
+                          <td className="px-3 py-2.5">
+                            <div className="flex flex-wrap gap-1">
+                              {entry.assignedBrandProcessIds.length === 0 ? (
+                                <span className="text-xs text-zinc-400">—</span>
+                              ) : (
+                                entry.assignedBrandProcessIds.map((id) => (
+                                  <Badge key={id} tone="emerald">
+                                    {brandProcessNameById.get(id) ?? id}
+                                  </Badge>
+                                ))
+                              )}
+                            </div>
                           </td>
-                          <td className="px-3 py-2.5 text-xs text-slate-600">
-                            {cov.assignedEmployeeIds.length === 0
-                              ? cov.isOperatingDay
-                                ? 'None available'
-                                : '—'
-                              : cov.assignedEmployeeIds
-                                  .map((id) => employeeNameById.get(id) ?? id)
-                                  .join(', ')}
+                          <td className="px-3 py-2.5 text-xs text-zinc-600">
+                            {entry.notes || '—'}
                           </td>
                           <td className="px-3 py-2.5 text-right">
-                            {hasGap ? (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() =>
-                                  setEditTarget({
-                                    employeeId: '',
-                                    date: selectedDate,
-                                    suggestedBrandProcessId: cov.brandProcessId,
-                                    allowEmployeeSwitch: true,
-                                  })
-                                }
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                                Assign Cover
-                              </Button>
-                            ) : (
-                              <span className="text-xs text-slate-400">—</span>
-                            )}
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() =>
+                                setEditTarget({
+                                  employeeId: entry.employeeId,
+                                  date: selectedDate,
+                                  suggestedBrandProcessId: null,
+                                  allowEmployeeSwitch: false,
+                                })
+                              }
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                  <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
-                    <tr>
-                      <th className="px-3 py-2.5">Employee</th>
-                      <th className="px-3 py-2.5">Day Status</th>
-                      <th className="px-3 py-2.5">Assigned Processes</th>
-                      <th className="px-3 py-2.5">Notes</th>
-                      <th className="px-3 py-2.5 text-right">Edit</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {dayEntries.map((entry) => (
-                      <tr key={entry.id} className="hover:bg-slate-50/70">
-                        <td className="px-3 py-2.5">
-                          <span className="font-mono text-xs font-semibold text-indigo-700">
-                            {entry.employee.employeeCode}
-                          </span>{' '}
-                          <span className="font-medium text-slate-900">
-                            {entry.employee.fullName}
-                          </span>
-                          {entry.isManualOverride && (
-                            <Badge tone="indigo" className="ml-1.5 text-[10px]">
-                              Manual
-                            </Badge>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          {dayStatusBadge(entry.dayStatus)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex flex-wrap gap-1">
-                            {entry.assignedBrandProcessIds.length === 0 ? (
-                              <span className="text-xs text-slate-400">—</span>
-                            ) : (
-                              entry.assignedBrandProcessIds.map((id) => (
-                                <Badge key={id} tone="emerald">
-                                  {brandProcessNameById.get(id) ?? id}
-                                </Badge>
-                              ))
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-xs text-slate-600">
-                          {entry.notes || '—'}
-                        </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() =>
-                              setEditTarget({
-                                employeeId: entry.employeeId,
-                                date: selectedDate,
-                                suggestedBrandProcessId: null,
-                                allowEmployeeSwitch: false,
-                              })
-                            }
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-          </div>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          ) : (
+            <ChangeResolutionPanel
+              roster={activeRoster}
+              employees={employees}
+              brands={brands}
+              mode="simulator"
+              selectedGapTarget={selectedGapTarget}
+              onAssignCover={({ employeeId, date, brandProcessId }) =>
+                setEditTarget({
+                  employeeId,
+                  date,
+                  suggestedBrandProcessId: brandProcessId,
+                  allowEmployeeSwitch: false,
+                })
+              }
+              onRosterUpdated={handleChangeApplied}
+              onNotify={onNotify}
+            />
+          )}
         </>
       )}
 

@@ -9,7 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { Badge, Button, Card, inputClassName, Modal } from '../ui/primitives';
+import { Badge, Button, Card, inputClassName, Modal, PageHeader } from '../ui/primitives';
 
 function toClockMinutes(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
@@ -69,10 +69,10 @@ function AssignmentFeedbackAlerts({ feedback }) {
         </div>
       )}
       {feedback.notes.length > 0 && (
-        <div className="mt-2 space-y-1 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900">
+        <div className="mt-2 space-y-1 rounded-lg border border-teal-200 bg-teal-50/70 p-2.5 text-xs text-teal-950">
           {feedback.notes.map((n) => (
             <p key={n} className="flex items-start gap-1.5">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600" />
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
               <span>{n}</span>
             </p>
           ))}
@@ -443,43 +443,51 @@ export function AssignmentsView({
     }
   }
 
+  const activeCount = useMemo(
+    () => assignments.filter((a) => a.isActive).length,
+    [assignments],
+  );
+  const multiBrandStaffCount = useMemo(
+    () => employees.filter((e) => e.activeBrandCount > 1).length,
+    [employees],
+  );
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            <Link2 className="h-4 w-4 text-indigo-600" />
-            Resource Assignments ({assignments.length})
-          </h2>
-          <p className="text-xs text-slate-500">
-            Assign one dedicated employee to a whole brand, or split/share processes
-            across multiple employees.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={openBulkModal}
-            disabled={employees.length === 0 || brands.length === 0}
-          >
-            <Users className="h-4 w-4" />
-            Assign Whole Brand
-          </Button>
-          <Button
-            size="sm"
-            onClick={openSingleModal}
-            disabled={employees.length === 0 || allBrandProcesses.length === 0}
-          >
-            <Plus className="h-4 w-4" />
-            Assign Process
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Resource Mapping"
+        title={`Resource Assignments (${assignments.length})`}
+        description="Assign one dedicated employee across all processes of a brand, or split/share processes across multiple team members."
+        stats={[
+          { label: 'Active Links', value: activeCount },
+          { label: 'Multi-Brand Employees', value: multiBrandStaffCount },
+          { label: 'Shift Conflict Alerts', value: conflictingAssignmentIds.size },
+        ]}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={openBulkModal}
+              disabled={employees.length === 0 || brands.length === 0}
+            >
+              <Users className="h-4 w-4" />
+              Assign Whole Brand
+            </Button>
+            <Button
+              size="sm"
+              onClick={openSingleModal}
+              disabled={employees.length === 0 || allBrandProcesses.length === 0}
+            >
+              <Plus className="h-4 w-4" />
+              Assign Process
+            </Button>
+          </>
+        }
+      />
 
       <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3 sm:grid-cols-2">
           <select
             value={employeeFilter}
             onChange={(e) => setEmployeeFilter(e.target.value)}
@@ -509,13 +517,13 @@ export function AssignmentsView({
 
         <div className="mt-4 overflow-x-auto">
           {filteredAssignments.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">
+            <p className="py-8 text-center text-sm text-zinc-500">
               No assignments yet. Use <strong>Assign Whole Brand</strong> or{' '}
               <strong>Assign Process</strong> above.
             </p>
           ) : (
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+            <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+              <thead className="bg-zinc-50 text-xs font-semibold text-zinc-600 uppercase">
                 <tr>
                   <th className="px-3 py-2.5">Employee</th>
                   <th className="px-3 py-2.5">Brand &amp; Process</th>
@@ -524,14 +532,14 @@ export function AssignmentsView({
                   <th className="px-3 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-zinc-100">
                 {filteredAssignments.map((item) => {
                   const hasShiftConflict = conflictingAssignmentIds.has(item.id);
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
+                    <tr key={item.id} className="hover:bg-zinc-50/70">
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-zinc-900">
                             {item.employee.fullName}
                           </span>
                           {hasShiftConflict && (
@@ -541,13 +549,13 @@ export function AssignmentsView({
                             </Badge>
                           )}
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-zinc-500">
                           {item.employee.employeeCode}
                           {item.employee.podName ? ` · ${item.employee.podName}` : ''}
                         </div>
                       </td>
                     <td className="px-3 py-3">
-                      <div className="font-medium text-slate-900">
+                      <div className="font-medium text-zinc-900">
                         {item.brandProcess.brandName}
                       </div>
                       <Badge tone="indigo" className="mt-0.5 font-mono">
@@ -555,11 +563,11 @@ export function AssignmentsView({
                         {item.brandProcess.processName}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3 text-xs text-slate-700">
+                    <td className="px-3 py-3 text-xs text-zinc-700">
                       {item.effectiveShift ? (
                         <>
                           <div className="font-medium">{item.effectiveShift.name}</div>
-                          <div className="text-slate-500">
+                          <div className="text-zinc-500">
                             {item.effectiveShift.startTime}–{item.effectiveShift.endTime}{' '}
                             ({item.effectiveShift.durationHours}h)
                           </div>
@@ -567,7 +575,7 @@ export function AssignmentsView({
                       ) : (
                         <>
                           <div className="font-medium">Flexible / Daily</div>
-                          <div className="text-slate-500">No fixed shift</div>
+                          <div className="text-zinc-500">No fixed shift</div>
                         </>
                       )}
                     </td>
@@ -587,7 +595,7 @@ export function AssignmentsView({
                         {!item.isActive && <Badge tone="rose">Inactive</Badge>}
                       </div>
                       {(item.startDate || item.endDate) && (
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div className="mt-1 text-xs text-zinc-500">
                           {item.startDate ?? '...'} to {item.endDate ?? '...'}
                         </div>
                       )}
@@ -627,7 +635,7 @@ export function AssignmentsView({
       >
         <form onSubmit={(e) => void handleCreateSingle(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Employee *
             </label>
             <select
@@ -648,11 +656,11 @@ export function AssignmentsView({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Brand &amp; Process *
             </label>
             {availableSingleBrandProcesses.length === 0 ? (
-              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
                 This employee is already assigned to every active brand process.
               </p>
             ) : (
@@ -673,7 +681,7 @@ export function AssignmentsView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Role
               </label>
               <select
@@ -687,7 +695,7 @@ export function AssignmentsView({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Shift Override (Optional)
               </label>
               <select
@@ -707,7 +715,7 @@ export function AssignmentsView({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Start Date (Optional)
               </label>
               <input
@@ -718,7 +726,7 @@ export function AssignmentsView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 End Date (Optional)
               </label>
               <input
@@ -756,7 +764,7 @@ export function AssignmentsView({
       >
         <form onSubmit={(e) => void handleCreateBulk(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Employee *
             </label>
             <select
@@ -777,11 +785,11 @@ export function AssignmentsView({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Brand *
             </label>
             {availableBulkBrands.length === 0 ? (
-              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
                 This employee is already assigned to all active processes across every
                 brand.
               </p>
@@ -803,7 +811,7 @@ export function AssignmentsView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Role
               </label>
               <select
@@ -817,7 +825,7 @@ export function AssignmentsView({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Shift Override (Optional)
               </label>
               <select
@@ -861,7 +869,7 @@ export function AssignmentsView({
         <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Role
               </label>
               <select
@@ -875,7 +883,7 @@ export function AssignmentsView({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Shift Override
               </label>
               <select
@@ -895,7 +903,7 @@ export function AssignmentsView({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Start Date
               </label>
               <input
@@ -906,7 +914,7 @@ export function AssignmentsView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 End Date
               </label>
               <input
@@ -918,12 +926,12 @@ export function AssignmentsView({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-700">
+          <label className="flex items-center gap-2 text-xs text-zinc-700">
             <input
               type="checkbox"
               checked={editActive}
               onChange={(e) => setEditActive(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+              className="h-4 w-4 rounded border-zinc-300 text-zinc-700"
             />
             Assignment is active
           </label>

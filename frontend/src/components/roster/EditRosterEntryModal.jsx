@@ -226,7 +226,7 @@ export function EditRosterEntryModal({
       <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Employee
             </label>
             {allowEmployeeSwitch ? (
@@ -242,7 +242,7 @@ export function EditRosterEntryModal({
                 ))}
               </select>
             ) : (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800">
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-800">
                 {selectedEmployee
                   ? `${selectedEmployee.employeeCode} · ${selectedEmployee.fullName}`
                   : employeeId}
@@ -251,7 +251,7 @@ export function EditRosterEntryModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Day Status ({targetDate})
             </label>
             <select
@@ -276,7 +276,7 @@ export function EditRosterEntryModal({
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-medium text-slate-700">
+            <label className="text-xs font-medium text-zinc-700">
               Covered Brand Processes ({assignedBpIds.length} selected)
             </label>
             {dayStatus !== 'WORKING' && (
@@ -287,7 +287,7 @@ export function EditRosterEntryModal({
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-zinc-400" />
             <input
               type="text"
               value={bpSearch}
@@ -298,9 +298,9 @@ export function EditRosterEntryModal({
             />
           </div>
 
-          <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+          <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-zinc-200 bg-zinc-50/70 p-2">
             {filteredBrandProcesses.length === 0 ? (
-              <p className="py-2 text-center text-xs text-slate-500">
+              <p className="py-2 text-center text-xs text-zinc-500">
                 No matching brand processes.
               </p>
             ) : (
@@ -313,10 +313,10 @@ export function EditRosterEntryModal({
                     key={bp.id}
                     className={`flex cursor-pointer items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs ${
                       dayStatus !== 'WORKING'
-                        ? 'cursor-not-allowed opacity-50 border-transparent'
+                        ? 'cursor-not-allowed border-transparent opacity-50'
                         : checked
-                          ? 'border-indigo-300 bg-indigo-50/90 text-indigo-950'
-                          : 'border-transparent bg-white hover:bg-slate-50'
+                          ? 'border-zinc-400 bg-zinc-100 text-zinc-950'
+                          : 'border-transparent bg-white hover:bg-zinc-50'
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -327,7 +327,7 @@ export function EditRosterEntryModal({
                         onChange={() => toggleBrandProcess(bp.id)}
                       />
                       <span className="font-medium">{bp.brandName}</span>
-                      <Badge tone="indigo" className="font-mono text-[10px]">
+                      <Badge tone="teal" className="font-mono text-[10px]">
                         {bp.processCode}
                       </Badge>
                       {isSuggested && (
@@ -336,7 +336,7 @@ export function EditRosterEntryModal({
                         </Badge>
                       )}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-zinc-500">
                       {bp.shiftName}
                       {bp.shiftTime ? ` (${bp.shiftTime})` : ''}
                     </span>
@@ -348,7 +348,7 @@ export function EditRosterEntryModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700">
             Override Note
           </label>
           <input
@@ -361,9 +361,9 @@ export function EditRosterEntryModal({
           />
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+        <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-800">
+            <span className="text-xs font-semibold text-zinc-800">
               Real-Time Impact Preview
             </span>
             <Button
@@ -382,9 +382,9 @@ export function EditRosterEntryModal({
           {previewError ? (
             <p className="text-xs text-rose-700">{previewError}</p>
           ) : !previewData ? (
-            <p className="text-xs text-slate-500">Checking live rule impact...</p>
+            <p className="text-xs text-zinc-500">Checking live rule impact...</p>
           ) : (
-            <div className="space-y-2 text-xs">
+            <div className="space-y-2 text-xs tabular-nums">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="slate">
                   Coverage: {previewData.before.summary.coverageRate}%
@@ -431,7 +431,7 @@ export function EditRosterEntryModal({
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Resolved ({previewData.resolvedConflicts.length}):
                   </div>
-                  <ul className="mt-1 list-disc pl-4 space-y-0.5 text-[11px]">
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px]">
                     {previewData.resolvedConflicts.slice(0, 4).map((cf, i) => (
                       <li key={i}>{cf.title}</li>
                     ))}
@@ -451,7 +451,7 @@ export function EditRosterEntryModal({
                     )}
                     New Alerts Created ({previewData.introducedConflicts.length}):
                   </div>
-                  <ul className="mt-1 list-disc pl-4 space-y-0.5 text-[11px]">
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px]">
                     {previewData.introducedConflicts.slice(0, 4).map((cf, i) => (
                       <li key={i}>
                         <span className="font-semibold">[{cf.severity}]</span>{' '}
@@ -464,7 +464,7 @@ export function EditRosterEntryModal({
 
               {previewData.resolvedConflicts.length === 0 &&
                 previewData.introducedConflicts.length === 0 && (
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-[11px] text-zinc-600">
                     No conflicts added or removed by this change.
                   </p>
                 )}
@@ -472,7 +472,7 @@ export function EditRosterEntryModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+        <div className="flex justify-end gap-2 border-t border-zinc-100 pt-3">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>

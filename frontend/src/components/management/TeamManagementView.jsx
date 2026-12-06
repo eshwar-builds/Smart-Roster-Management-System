@@ -11,7 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { Badge, Button, Card, inputClassName, Modal } from '../ui/primitives';
+import { Badge, Button, Card, inputClassName, Modal, PageHeader, SectionTabs } from '../ui/primitives';
 
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -44,6 +44,7 @@ function getNextEmployeeCode(employees) {
 }
 
 export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
+  const [sectionTab, setSectionTab] = useState('employees');
   const [search, setSearch] = useState('');
   const [podFilter, setPodFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
@@ -286,17 +287,71 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
     }
   }
 
+  const activeEmployeeCount = useMemo(
+    () => employees.filter((e) => e.isActive).length,
+    [employees],
+  );
+  const podLeadCount = useMemo(
+    () => pods.filter((p) => Boolean(p.podLead)).length,
+    [pods],
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Team & Organization"
+        title="Team Directory & Operational Pods"
+        description="Switch cleanly between the full employee roster settings and the operational Pods overseen by Pod Leads."
+        stats={[
+          { label: 'Active Staff', value: `${activeEmployeeCount}/${employees.length}` },
+          { label: 'Operational Pods', value: pods.length },
+          { label: 'Assigned Pod Leads', value: podLeadCount },
+        ]}
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={openNewPodModal}>
+              <Plus className="h-4 w-4" />
+              Add Pod
+            </Button>
+            <Button size="sm" onClick={openNewEmployeeModal}>
+              <Plus className="h-4 w-4" />
+              Add Employee
+            </Button>
+          </>
+        }
+      />
+
+      <SectionTabs
+        activeId={sectionTab}
+        onChange={setSectionTab}
+        tabs={[
+          {
+            id: 'employees',
+            label: 'Employees',
+            count: employees.length,
+            icon: Users,
+            hint: 'Weekly-off rules, work streak limits, Pod assignment & status',
+          },
+          {
+            id: 'pods',
+            label: 'Operational Pods & Pod Leads',
+            count: pods.length,
+            icon: Layers,
+            hint: 'Team groupings & Pod Leads managing each operational unit',
+          },
+        ]}
+      />
+
+      {sectionTab === 'pods' && (
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 px-4 py-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <Layers className="h-4 w-4 text-indigo-600" />
-              Operational Pods &amp; Pod Leads
-            </h2>
-            <p className="text-xs text-slate-500">
-              Group team members into pods and assign each pod a lead.
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <Layers className="h-4 w-4 text-teal-700" />
+              Operational Pods &amp; Pod Leads ({pods.length})
+            </h3>
+            <p className="text-xs text-zinc-500">
+              Assigning a Pod Lead here automatically sets their role across the system.
             </p>
           </div>
           <Button size="sm" onClick={openNewPodModal}>
@@ -306,7 +361,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
         </div>
 
         {pods.length === 0 ? (
-          <Card className="p-6 text-center text-sm text-slate-500">
+          <Card className="p-6 text-center text-sm text-zinc-500">
             No pods created yet. Click <strong>Add Pod</strong> to organize your team.
           </Card>
         ) : (
@@ -316,22 +371,22 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="font-semibold text-slate-900">{pod.name}</h3>
+                      <h3 className="font-semibold text-zinc-900">{pod.name}</h3>
                       {pod.description && (
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-zinc-500">
                           {pod.description}
                         </p>
                       )}
                     </div>
-                    <Badge tone="indigo">
+                    <Badge tone="indigo" className="shrink-0 whitespace-nowrap">
                       {pod.memberCount} {pod.memberCount === 1 ? 'member' : 'members'}
                     </Badge>
                   </div>
 
-                  <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                  <div className="mt-3 flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-xs">
                     <Crown className="h-3.5 w-3.5 text-amber-500" />
-                    <span className="text-slate-500">Pod Lead:</span>
-                    <span className="font-medium text-slate-900">
+                    <span className="text-zinc-500">Pod Lead:</span>
+                    <span className="font-medium text-zinc-900">
                       {pod.podLead
                         ? `${pod.podLead.fullName} (${pod.podLead.employeeCode})`
                         : 'Not assigned yet'}
@@ -339,7 +394,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-4 flex items-center justify-end gap-2 border-t border-zinc-100 pt-3">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -363,16 +418,18 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
           </div>
         )}
       </section>
+      )}
 
+      {sectionTab === 'employees' && (
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 px-4 py-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <Users className="h-4 w-4 text-indigo-600" />
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <Users className="h-4 w-4 text-teal-700" />
               Employees ({employees.length})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Manage team members, pod links, and weekly-off rules.
+            </h3>
+            <p className="text-xs text-zinc-500">
+              Filter by Pod, Lead role, or active status. Click Edit to adjust weekly-off patterns.
             </p>
           </div>
           <Button size="sm" onClick={openNewEmployeeModal}>
@@ -382,9 +439,9 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
         </div>
 
         <Card className="p-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
               <input
                 type="text"
                 value={search}
@@ -431,12 +488,12 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
 
           <div className="mt-4 overflow-x-auto">
             {filteredEmployees.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-500">
+              <p className="py-8 text-center text-sm text-zinc-500">
                 No employees match your filter.
               </p>
             ) : (
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+              <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+                <thead className="bg-zinc-50 text-xs font-semibold text-zinc-600 uppercase">
                   <tr>
                     <th className="px-3 py-2.5">Employee</th>
                     <th className="px-3 py-2.5">Pod &amp; Role</th>
@@ -445,15 +502,15 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                     <th className="px-3 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-100">
                   {filteredEmployees.map((emp) => (
-                    <tr key={emp.id} className="hover:bg-slate-50/70">
+                    <tr key={emp.id} className="hover:bg-zinc-50/70">
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-indigo-700">
+                          <span className="font-mono text-xs font-semibold text-zinc-600">
                             {emp.employeeCode}
                           </span>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-zinc-900">
                             {emp.fullName}
                           </span>
                           {!emp.isActive && (
@@ -465,7 +522,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                           )}
                         </div>
                         {emp.email && (
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs text-zinc-500">
                             {emp.email}
                           </p>
                         )}
@@ -492,11 +549,11 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                           )}
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-xs text-slate-600">
+                      <td className="px-3 py-3 text-xs text-zinc-600">
                         <div>
                           <Badge tone="slate">{formatWeeklyOffSummary(emp)}</Badge>
                         </div>
-                        <div className="mt-1 text-slate-500">
+                        <div className="mt-1 text-zinc-500">
                           Max {emp.maxConsecutiveWorkDays ?? 6}d work streak
                         </div>
                       </td>
@@ -508,7 +565,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                             </Badge>
                           )}
                           {emp.assignments.length === 0 ? (
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-zinc-400">
                               No assignments yet
                             </span>
                           ) : (
@@ -548,6 +605,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
           </div>
         </Card>
       </section>
+      )}
 
       <Modal
         open={podModalOpen}
@@ -566,7 +624,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
             </div>
           )}
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Pod Name *
             </label>
             <input
@@ -581,7 +639,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Description
             </label>
             <input
@@ -592,7 +650,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Pod Lead (Optional)
             </label>
             <select
@@ -613,7 +671,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                   </option>
                 ))}
             </select>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-zinc-500">
               Picking an employee automatically sets their role to Pod Lead.
             </p>
           </div>
@@ -655,7 +713,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Employee Code *
               </label>
               <input
@@ -670,7 +728,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Full Name *
               </label>
               <input
@@ -688,7 +746,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Email (Optional)
               </label>
               <input
@@ -703,7 +761,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Pod (Optional)
               </label>
               <select
@@ -721,18 +779,18 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-3">
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 space-y-3">
             <div>
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-semibold text-zinc-800">
                 Our Company&apos;s Weekly-Off Policy
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-500">
                 Our company decides weekly offs per employee (client open days are set separately in Working Rules).
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
                   Off Mode
                 </label>
                 <select
@@ -754,7 +812,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
                   Off Days / Week
                 </label>
                 <select
@@ -779,7 +837,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
                   Max Work Streak
                 </label>
                 <input
@@ -795,7 +853,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
               </div>
             </div>
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-500">
               {weeklyOffMode === 'FIXED'
                 ? 'Hard rule: always stays off on the selected weekday(s).'
                 : weeklyOffMode === 'ROTATING'
@@ -804,13 +862,13 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
             </p>
 
             {Number(weeklyOffCount) === 0 ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-500">
                 No weekly off days needed (0 days/week).
               </p>
             ) : (
               weeklyOffMode !== 'ROTATING' && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                     {weeklyOffMode === 'FIXED'
                       ? `Fixed Off Day${Number(weeklyOffCount) > 1 ? 's' : ''} (Pick ${Number(weeklyOffCount)}) *`
                       : `Target Off Day${Number(weeklyOffCount) > 1 ? 's' : ''} (Pick ${Number(weeklyOffCount)})`}
@@ -828,8 +886,8 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                           }}
                           className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                             selected
-                              ? 'border-indigo-600 bg-indigo-600 text-white'
-                              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                              ? 'border-zinc-900 bg-zinc-900 text-white'
+                              : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100'
                           }`}
                         >
                           {label}
@@ -843,8 +901,8 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
           </div>
 
           {editingEmployee && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-800">
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 space-y-2.5">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-800">
                 <input
                   type="checkbox"
                   checked={isActive}
@@ -854,17 +912,17 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                     if (checked) setInactiveFrom('');
                     if (empError) setEmpError('');
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                  className="h-4 w-4 rounded border-zinc-300 text-zinc-700"
                 />
                 Employee is active
               </label>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-500">
                 Uncheck only if this person left the company or is on long-term pause. Past roster history stays saved.
               </p>
 
               {!isActive && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-zinc-700">
                     Inactive From (Date) — Optional
                   </label>
                   <input
@@ -873,7 +931,7 @@ export function TeamManagementView({ pods, employees, onRefresh, onNotify }) {
                     onChange={(e) => setInactiveFrom(e.target.value)}
                     className={inputClassName}
                   />
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-zinc-500">
                     Leave blank if inactive immediately, or set their leaving date so future rosters stop after this date.
                   </p>
                 </div>

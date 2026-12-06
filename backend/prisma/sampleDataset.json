@@ -1,0 +1,1852 @@
+{
+  "pods": [
+    {
+      "name": "Pod Alpha",
+      "description": "Beauty, Skincare & Personal Care D2C accounts",
+      "leadCode": "EMP-001"
+    },
+    {
+      "name": "Pod Beta",
+      "description": "Fashion, Apparel & Footwear D2C accounts",
+      "leadCode": "EMP-006"
+    },
+    {
+      "name": "Pod Delta",
+      "description": "Food, Beverage & Gourmet D2C accounts",
+      "leadCode": "EMP-003"
+    },
+    {
+      "name": "Pod Epsilon",
+      "description": "Home, Electronics & Lifestyle D2C accounts",
+      "leadCode": "EMP-004"
+    },
+    {
+      "name": "Pod Gamma",
+      "description": "Health, Wellness & Nutrition D2C accounts",
+      "leadCode": "EMP-002"
+    }
+  ],
+  "employees": [
+    {
+      "employeeCode": "EMP-001",
+      "fullName": "Aarav Mehta",
+      "email": "aarav.mehta@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "POD_LEAD",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-002",
+      "fullName": "Priya Sharma",
+      "email": "priya.sharma@datastraw-ops.com",
+      "podName": "Pod Gamma",
+      "role": "POD_LEAD",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 2,
+      "preferredOffDays": [
+        0,
+        6
+      ],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-003",
+      "fullName": "Rohan Kulkarni",
+      "email": "rohan.kulkarni@datastraw-ops.com",
+      "podName": "Pod Delta",
+      "role": "POD_LEAD",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-004",
+      "fullName": "Ananya Iyer",
+      "email": "ananya.iyer@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "POD_LEAD",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-005",
+      "fullName": "Vikram Nair",
+      "email": "vikram.nair@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        1
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-006",
+      "fullName": "Sneha Reddy",
+      "email": "sneha.reddy@datastraw-ops.com",
+      "podName": "Pod Beta",
+      "role": "POD_LEAD",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        3
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-007",
+      "fullName": "Kabir Verma",
+      "email": "kabir.verma@datastraw-ops.com",
+      "podName": "Pod Delta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-008",
+      "fullName": "Meera Joshi",
+      "email": "meera.joshi@datastraw-ops.com",
+      "podName": "Pod Beta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 2,
+      "preferredOffDays": [
+        0,
+        6
+      ],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-009",
+      "fullName": "Arjun Patel",
+      "email": "arjun.patel@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-010",
+      "fullName": "Diya Kapoor",
+      "email": "diya.kapoor@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        2
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-011",
+      "fullName": "Siddharth Rao",
+      "email": "siddharth.rao@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-012",
+      "fullName": "Neha Bansal",
+      "email": "neha.bansal@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        4
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-013",
+      "fullName": "Karan Malhotra",
+      "email": "karan.malhotra@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        5
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-014",
+      "fullName": "Pooja Deshmukh",
+      "email": "pooja.deshmukh@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        6
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-015",
+      "fullName": "Aditya Sinha",
+      "email": "aditya.sinha@datastraw-ops.com",
+      "podName": "Pod Beta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 2,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-016",
+      "fullName": "Kavya Menon",
+      "email": "kavya.menon@datastraw-ops.com",
+      "podName": "Pod Beta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-017",
+      "fullName": "Nikhil Gupta",
+      "email": "nikhil.gupta@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        2
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-018",
+      "fullName": "Riya Chatterjee",
+      "email": "riya.chatterjee@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        3
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-019",
+      "fullName": "Devansh Tiwari",
+      "email": "devansh.tiwari@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-020",
+      "fullName": "Tanvi Kulkarni",
+      "email": "tanvi.kulkarni@datastraw-ops.com",
+      "podName": "Pod Epsilon",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 2,
+      "preferredOffDays": [
+        2,
+        3
+      ],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-021",
+      "fullName": "Harshvardhan Roy",
+      "email": "harsh.roy@datastraw-ops.com",
+      "podName": "Pod Alpha",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-022",
+      "fullName": "Ishita Saxena",
+      "email": "ishita.saxena@datastraw-ops.com",
+      "podName": "Pod Beta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-023",
+      "fullName": "Manish Chauhan",
+      "email": "manish.chauhan@datastraw-ops.com",
+      "podName": "Pod Beta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        5
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-024",
+      "fullName": "Shruti Mishra",
+      "email": "shruti.mishra@datastraw-ops.com",
+      "podName": "Pod Gamma",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        6
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-025",
+      "fullName": "Pranav Agarwal",
+      "email": "pranav.agarwal@datastraw-ops.com",
+      "podName": "Pod Gamma",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-026",
+      "fullName": "Nandini Bose",
+      "email": "nandini.bose@datastraw-ops.com",
+      "podName": "Pod Gamma",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        1
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-027",
+      "fullName": "Yashwant Yadav",
+      "email": null,
+      "podName": "Pod Delta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-028",
+      "fullName": "Aishwarya Pillai",
+      "email": "aishwarya.pillai@datastraw-ops.com",
+      "podName": "Pod Delta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "ROTATING",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-029",
+      "fullName": "Deepak Soni",
+      "email": "deepak.soni@datastraw-ops.com",
+      "podName": "Pod Delta",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        4
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-030",
+      "fullName": "Simran Kaur",
+      "email": "simran.kaur@datastraw-ops.com",
+      "podName": "Pod Gamma",
+      "role": "AGENT",
+      "isActive": true,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 2,
+      "preferredOffDays": [
+        0,
+        6
+      ],
+      "maxConsecutiveWorkDays": 5
+    },
+    {
+      "employeeCode": "EMP-031",
+      "fullName": "Varun Bhatt",
+      "email": "varun.bhatt@datastraw-ops.com",
+      "podName": "Pod Gamma",
+      "role": "AGENT",
+      "isActive": false,
+      "inactiveFrom": null,
+      "weeklyOffMode": "PREFERRED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    },
+    {
+      "employeeCode": "EMP-032",
+      "fullName": "Komal Bhatia",
+      "email": null,
+      "podName": "Pod Delta",
+      "role": "AGENT",
+      "isActive": false,
+      "inactiveFrom": "2026-12-20",
+      "weeklyOffMode": "FIXED",
+      "weeklyOffCount": 1,
+      "preferredOffDays": [
+        0
+      ],
+      "maxConsecutiveWorkDays": 6
+    }
+  ],
+  "shifts": [
+    {
+      "name": "BrewCraft — Evening (4 PM–10 PM)",
+      "startTime": "16:00",
+      "endTime": "22:00",
+      "durationHours": 6,
+      "isActive": true
+    },
+    {
+      "name": "BrewCraft — Morning (7 AM–1 PM)",
+      "startTime": "07:00",
+      "endTime": "13:00",
+      "durationHours": 6,
+      "isActive": true
+    },
+    {
+      "name": "GlowSkin — Day (9 AM–1 PM)",
+      "startTime": "09:00",
+      "endTime": "13:00",
+      "durationHours": 4,
+      "isActive": true
+    },
+    {
+      "name": "GlowSkin — Evening (4 PM–7 PM)",
+      "startTime": "16:00",
+      "endTime": "19:00",
+      "durationHours": 3,
+      "isActive": true
+    },
+    {
+      "name": "PureEarth — Evening (3 PM–9 PM)",
+      "startTime": "15:00",
+      "endTime": "21:00",
+      "durationHours": 6,
+      "isActive": true
+    },
+    {
+      "name": "PureEarth — Morning (8 AM–2 PM)",
+      "startTime": "08:00",
+      "endTime": "14:00",
+      "durationHours": 6,
+      "isActive": true
+    },
+    {
+      "name": "Standard Day Shift (9 AM–6 PM)",
+      "startTime": "09:00",
+      "endTime": "18:00",
+      "durationHours": 9,
+      "isActive": true
+    },
+    {
+      "name": "UrbanThread — Day (9 AM–6 PM)",
+      "startTime": "09:00",
+      "endTime": "18:00",
+      "durationHours": 9,
+      "isActive": true
+    },
+    {
+      "name": "UrbanThread — Evening (2 PM–11 PM)",
+      "startTime": "14:00",
+      "endTime": "23:00",
+      "durationHours": 9,
+      "isActive": true
+    },
+    {
+      "name": "VelvetStep — Day (10 AM–2 PM)",
+      "startTime": "10:00",
+      "endTime": "14:00",
+      "durationHours": 4,
+      "isActive": true
+    },
+    {
+      "name": "VelvetStep — Evening (5 PM–9 PM)",
+      "startTime": "17:00",
+      "endTime": "21:00",
+      "durationHours": 4,
+      "isActive": true
+    },
+    {
+      "name": "VitaRoot — Day (9 AM–5 PM)",
+      "startTime": "09:00",
+      "endTime": "17:00",
+      "durationHours": 8,
+      "isActive": true
+    },
+    {
+      "name": "VoltGear — Day (9 AM–5 PM)",
+      "startTime": "09:00",
+      "endTime": "17:00",
+      "durationHours": 8,
+      "isActive": true
+    },
+    {
+      "name": "VoltGear — Night (9 PM–5 AM)",
+      "startTime": "21:00",
+      "endTime": "05:00",
+      "durationHours": 8,
+      "isActive": true
+    }
+  ],
+  "processes": [
+    {
+      "code": "ACC",
+      "name": "Abandoned Cart Conversions",
+      "description": "Outbound cart recovery & conversion",
+      "isActive": true
+    },
+    {
+      "code": "CS",
+      "name": "Customer Support",
+      "description": "Omnichannel customer support",
+      "isActive": true
+    },
+    {
+      "code": "NDR",
+      "name": "Non-Delivery Report",
+      "description": "Courier delivery exception resolution",
+      "isActive": true
+    },
+    {
+      "code": "RET",
+      "name": "Retention",
+      "description": "Repeat orders & customer retention",
+      "isActive": true
+    },
+    {
+      "code": "VIP",
+      "name": "VIP Concierge",
+      "description": "High-value order priority handling",
+      "isActive": true
+    },
+    {
+      "code": "WAR",
+      "name": "Warranty & Returns",
+      "description": "Product replacement & claim desk",
+      "isActive": true
+    }
+  ],
+  "brands": [
+    {
+      "code": "AURA",
+      "name": "AuraBotanics",
+      "isActive": true,
+      "notes": "Haircare D2C — single-resource full-day style workflows",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "BREW",
+      "name": "BrewCraft",
+      "isActive": true,
+      "notes": "Specialty Coffee — early Morning & Evening windows",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": "BrewCraft — Evening (4 PM–10 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "BrewCraft — Morning (7 AM–1 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "RET",
+          "shiftName": "BrewCraft — Morning (7 AM–1 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "GLOW",
+      "name": "GlowSkin",
+      "isActive": true,
+      "notes": "Skincare D2C — Day (9-1) & Evening (4-7) support windows",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": "GlowSkin — Evening (4 PM–7 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "GlowSkin — Day (9 AM–1 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": [
+            {
+              "overrideType": "WEEKDAY",
+              "weekday": 1,
+              "specificDate": null,
+              "minStaff": 2,
+              "reason": "Monday ticket backlog"
+            },
+            {
+              "overrideType": "SPECIFIC_DATE",
+              "weekday": null,
+              "specificDate": "2026-12-26",
+              "minStaff": 2,
+              "reason": "Year-end skincare sale"
+            }
+          ]
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": "GlowSkin — Day (9 AM–1 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "RET",
+          "shiftName": null,
+          "calendarType": "CUSTOM_WEEKDAYS",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "LUME",
+      "name": "LumeHome",
+      "isActive": true,
+      "notes": "Home Decor D2C — standard day & flexible follow-ups",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": null,
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "NUTR",
+      "name": "NutriPulse",
+      "isActive": true,
+      "notes": "Supplements D2C — flexible daily coverage",
+      "brandProcesses": [
+        {
+          "processCode": "CS",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": null,
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "PURE",
+      "name": "PureEarth",
+      "isActive": true,
+      "notes": "Organic Personal Care — split Morning & Evening shifts",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": "PureEarth — Evening (3 PM–9 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "PureEarth — Morning (8 AM–2 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": "PureEarth — Morning (8 AM–2 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "SPIC",
+      "name": "SpiceBox",
+      "isActive": true,
+      "notes": "Gourmet Pantry — courier NDR & support workflows",
+      "brandProcesses": [
+        {
+          "processCode": "CS",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "RET",
+          "shiftName": null,
+          "calendarType": "CUSTOM_WEEKDAYS",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "UTHR",
+      "name": "UrbanThread",
+      "isActive": true,
+      "notes": "Apparel & Streetwear — high-volume exchanges & support",
+      "brandProcesses": [
+        {
+          "processCode": "CS",
+          "shiftName": "UrbanThread — Day (9 AM–6 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": [
+            {
+              "overrideType": "WEEKDAY",
+              "weekday": 6,
+              "specificDate": null,
+              "minStaff": 2,
+              "reason": "Saturday exchange surge"
+            }
+          ]
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": "UrbanThread — Day (9 AM–6 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "RET",
+          "shiftName": "UrbanThread — Evening (2 PM–11 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "VELV",
+      "name": "VelvetStep",
+      "isActive": true,
+      "notes": "D2C Footwear — short Day & Evening conversion windows",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": "VelvetStep — Evening (5 PM–9 PM)",
+          "calendarType": "DAILY_EXCEPT_HOLIDAYS",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "VelvetStep — Day (10 AM–2 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": null,
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "VITA",
+      "name": "VitaRoot",
+      "isActive": true,
+      "notes": "Health & Nutrition — daytime customer & retention desk",
+      "brandProcesses": [
+        {
+          "processCode": "ACC",
+          "shiftName": "VitaRoot — Day (9 AM–5 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "CS",
+          "shiftName": "VitaRoot — Day (9 AM–5 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "RET",
+          "shiftName": "VitaRoot — Day (9 AM–5 PM)",
+          "calendarType": "CUSTOM_WEEKDAYS",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "VOLT",
+      "name": "VoltGear",
+      "isActive": true,
+      "notes": "Consumer Electronics — Day CS + Night Warranty desk",
+      "brandProcesses": [
+        {
+          "processCode": "CS",
+          "shiftName": "VoltGear — Day (9 AM–5 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 2,
+          "isActive": true,
+          "staffingOverrides": [
+            {
+              "overrideType": "SPECIFIC_DATE",
+              "weekday": null,
+              "specificDate": "2026-12-21",
+              "minStaff": 3,
+              "reason": "Winter gadget launch peak"
+            }
+          ]
+        },
+        {
+          "processCode": "NDR",
+          "shiftName": "VoltGear — Day (9 AM–5 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "WAR",
+          "shiftName": "VoltGear — Night (9 PM–5 AM)",
+          "calendarType": "CUSTOM_WEEKDAYS",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    },
+    {
+      "code": "ZEST",
+      "name": "ZestFit",
+      "isActive": true,
+      "notes": "Activewear D2C — VIP Priority & Retention care",
+      "brandProcesses": [
+        {
+          "processCode": "CS",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "ALWAYS_365",
+          "operatingWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": false,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "RET",
+          "shiftName": "Standard Day Shift (9 AM–6 PM)",
+          "calendarType": "SUNDAYS_AND_HOLIDAYS_OFF",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        },
+        {
+          "processCode": "VIP",
+          "shiftName": null,
+          "calendarType": "CUSTOM_WEEKDAYS",
+          "operatingWeekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "obeysPublicHolidays": true,
+          "defaultMinStaff": 1,
+          "isActive": true,
+          "staffingOverrides": []
+        }
+      ]
+    }
+  ],
+  "assignments": [
+    {
+      "employeeCode": "EMP-001",
+      "brandCode": "AURA",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-001",
+      "brandCode": "AURA",
+      "processCode": "ACC",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-001",
+      "brandCode": "AURA",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-002",
+      "brandCode": "VITA",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-002",
+      "brandCode": "VITA",
+      "processCode": "ACC",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-002",
+      "brandCode": "VITA",
+      "processCode": "RET",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-003",
+      "brandCode": "NUTR",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-003",
+      "brandCode": "NUTR",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-003",
+      "brandCode": "SPIC",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-003",
+      "brandCode": "SPIC",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-003",
+      "brandCode": "SPIC",
+      "processCode": "RET",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-004",
+      "brandCode": "LUME",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-004",
+      "brandCode": "LUME",
+      "processCode": "ACC",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-004",
+      "brandCode": "ZEST",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-004",
+      "brandCode": "ZEST",
+      "processCode": "RET",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-004",
+      "brandCode": "ZEST",
+      "processCode": "VIP",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-005",
+      "brandCode": "PURE",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-005",
+      "brandCode": "PURE",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-005",
+      "brandCode": "PURE",
+      "processCode": "ACC",
+      "shiftName": "PureEarth — Morning (8 AM–2 PM)",
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-006",
+      "brandCode": "VELV",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-006",
+      "brandCode": "VELV",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-006",
+      "brandCode": "VELV",
+      "processCode": "ACC",
+      "shiftName": "VelvetStep — Day (10 AM–2 PM)",
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-007",
+      "brandCode": "BREW",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-007",
+      "brandCode": "BREW",
+      "processCode": "RET",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-007",
+      "brandCode": "BREW",
+      "processCode": "ACC",
+      "shiftName": "BrewCraft — Morning (7 AM–1 PM)",
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-008",
+      "brandCode": "UTHR",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-009",
+      "brandCode": "GLOW",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-009",
+      "brandCode": "GLOW",
+      "processCode": "RET",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-010",
+      "brandCode": "GLOW",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-011",
+      "brandCode": "GLOW",
+      "processCode": "ACC",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-012",
+      "brandCode": "VOLT",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-013",
+      "brandCode": "VOLT",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "SHARED",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-014",
+      "brandCode": "VOLT",
+      "processCode": "WAR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-015",
+      "brandCode": "UTHR",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-016",
+      "brandCode": "UTHR",
+      "processCode": "RET",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-017",
+      "brandCode": "GLOW",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "BACKUP",
+      "startDate": "2026-12-20",
+      "endDate": "2026-12-31",
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-018",
+      "brandCode": "VOLT",
+      "processCode": "CS",
+      "shiftName": null,
+      "assignmentRole": "SHARED",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-019",
+      "brandCode": "VOLT",
+      "processCode": "NDR",
+      "shiftName": null,
+      "assignmentRole": "PRIMARY",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    },
+    {
+      "employeeCode": "EMP-020",
+      "brandCode": "VOLT",
+      "processCode": "WAR",
+      "shiftName": null,
+      "assignmentRole": "BACKUP",
+      "startDate": null,
+      "endDate": null,
+      "isActive": true
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2026-12-12",
+      "name": "GlowSkin Founder Day",
+      "brandCode": "GLOW"
+    },
+    {
+      "date": "2026-12-18",
+      "name": "VoltGear Annual Audit Off",
+      "brandCode": "VOLT"
+    },
+    {
+      "date": "2026-12-25",
+      "name": "Christmas Day",
+      "brandCode": null
+    },
+    {
+      "date": "2027-01-01",
+      "name": "New Year's Day",
+      "brandCode": null
+    },
+    {
+      "date": "2027-01-26",
+      "name": "Republic Day",
+      "brandCode": null
+    }
+  ],
+  "leaves": [
+    {
+      "employeeCode": "EMP-004",
+      "type": "PLANNED_LEAVE",
+      "status": "CANCELLED",
+      "startDate": "2026-12-08",
+      "endDate": "2026-12-09",
+      "reason": "Rescheduled plans"
+    },
+    {
+      "employeeCode": "EMP-012",
+      "type": "APPROVED_COMP_OFF",
+      "status": "APPROVED",
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-10",
+      "reason": "Worked Sunday shift"
+    },
+    {
+      "employeeCode": "EMP-001",
+      "type": "PLANNED_LEAVE",
+      "status": "APPROVED",
+      "startDate": "2026-12-14",
+      "endDate": "2026-12-15",
+      "reason": "Family wedding"
+    },
+    {
+      "employeeCode": "EMP-003",
+      "type": "PLANNED_LEAVE",
+      "status": "APPROVED",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-19",
+      "reason": "Outstation travel"
+    },
+    {
+      "employeeCode": "EMP-009",
+      "type": "APPROVED_COMP_OFF",
+      "status": "APPROVED",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-22",
+      "reason": "Extra weekend coverage"
+    },
+    {
+      "employeeCode": "EMP-005",
+      "type": "UNAVAILABLE",
+      "status": "APPROVED",
+      "startDate": "2026-12-28",
+      "endDate": "2026-12-29",
+      "reason": "Medical checkup"
+    },
+    {
+      "employeeCode": "EMP-015",
+      "type": "PLANNED_LEAVE",
+      "status": "PENDING",
+      "startDate": "2026-12-29",
+      "endDate": "2026-12-30",
+      "reason": "Year-end request"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { Badge, Button, Card, inputClassName, Modal } from '../ui/primitives';
+import { Badge, Button, Card, inputClassName, Modal, PageHeader, SectionTabs } from '../ui/primitives';
 
 const STANDARD_SHIFTS = [
   { name: 'Morning Shift', startTime: '06:00', endTime: '15:00' },
@@ -53,6 +53,7 @@ export function BrandsProcessesView({
   onRefresh,
   onNotify,
 }) {
+  const [sectionTab, setSectionTab] = useState('brands');
   const [brandSearch, setBrandSearch] = useState('');
   const [seedingDefaults, setSeedingDefaults] = useState(false);
 
@@ -378,11 +379,73 @@ export function BrandsProcessesView({
     }
   }
 
+  const singleResourceCount = useMemo(
+    () => brands.filter((b) => b.teamStructure === 'SINGLE_RESOURCE').length,
+    [brands],
+  );
+  const multiEmployeeCount = brands.length - singleResourceCount;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Clients & Schedules"
+        title="D2C Brands, Processes & Shifts"
+        description="Configure every client brand and attach its required processes and shift windows."
+        stats={[
+          { label: 'Client Brands', value: brands.length },
+          { label: 'Single / Multi Split', value: `${singleResourceCount} / ${multiEmployeeCount}` },
+          { label: 'Process Types', value: processes.length },
+          { label: 'Shift Definitions', value: shifts.length },
+        ]}
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={openNewProcessModal}>
+              <Plus className="h-4 w-4" />
+              Add Process
+            </Button>
+            <Button variant="secondary" size="sm" onClick={openNewShiftModal}>
+              <Plus className="h-4 w-4" />
+              Add Shift
+            </Button>
+            <Button size="sm" onClick={openNewBrandModal}>
+              <Plus className="h-4 w-4" />
+              Add Brand
+            </Button>
+          </>
+        }
+      />
+
+      <SectionTabs
+        activeId={sectionTab}
+        onChange={setSectionTab}
+        tabs={[
+          {
+            id: 'brands',
+            label: 'D2C Brands',
+            count: brands.length,
+            icon: Briefcase,
+            hint: 'Client accounts, attached processes & team structures',
+          },
+          {
+            id: 'processes',
+            label: 'Process Catalog',
+            count: processes.length,
+            icon: Workflow,
+            hint: 'Reusable support/ops processes (CS, ACC, NDR, RET)',
+          },
+          {
+            id: 'shifts',
+            label: 'Shift Windows',
+            count: shifts.length,
+            icon: Clock,
+            hint: 'Named shift hours & durations shared across processes',
+          },
+        ]}
+      />
+
       {(shifts.length === 0 || processes.length === 0) && (
-        <Card className="flex flex-wrap items-center justify-between gap-3 border-indigo-200 bg-indigo-50/70 p-4">
-          <div className="text-sm text-indigo-950">
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-zinc-200 bg-zinc-50 p-4">
+          <div className="text-sm text-zinc-900">
             <strong>Quick start:</strong> Load standard Shifts (Morning, Day,
             Evening) and Processes (CS, ACC, NDR, RET) to get started faster.
           </div>
@@ -397,15 +460,16 @@ export function BrandsProcessesView({
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {sectionTab === 'shifts' && (
+      <section className="space-y-3">
         <Card className="p-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                <Clock className="h-4 w-4 text-indigo-600" />
+              <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+                <Clock className="h-4 w-4 text-teal-700" />
                 Shifts &amp; Shift Lengths ({shifts.length})
-              </h2>
-              <p className="text-xs text-slate-500">
+              </h3>
+              <p className="text-xs text-zinc-500">
                 Configure start time, end time, and duration in hours.
               </p>
             </div>
@@ -415,24 +479,24 @@ export function BrandsProcessesView({
             </Button>
           </div>
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {shifts.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-500">
+              <p className="col-span-full py-4 text-center text-xs text-zinc-500">
                 No shifts configured yet.
               </p>
             ) : (
               shifts.map((shift) => (
                 <div
                   key={shift.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm"
                 >
                   <div>
-                    <span className="font-medium text-slate-900">{shift.name}</span>
-                    <span className="ml-2 text-xs text-slate-500">
+                    <span className="font-medium text-zinc-900">{shift.name}</span>
+                    <div className="text-xs text-zinc-500">
                       {shift.startTime} – {shift.endTime}
-                    </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <Badge tone="indigo">{shift.durationHours}h</Badge>
                     <Button
                       variant="ghost"
@@ -455,15 +519,19 @@ export function BrandsProcessesView({
             )}
           </div>
         </Card>
+      </section>
+      )}
 
+      {sectionTab === 'processes' && (
+      <section className="space-y-3">
         <Card className="p-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                <Workflow className="h-4 w-4 text-indigo-600" />
+              <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+                <Workflow className="h-4 w-4 text-teal-700" />
                 Process Catalog ({processes.length})
-              </h2>
-              <p className="text-xs text-slate-500">
+              </h3>
+              <p className="text-xs text-zinc-500">
                 Operational processes like CS, ACC, NDR, Retention, or custom ones.
               </p>
             </div>
@@ -473,25 +541,25 @@ export function BrandsProcessesView({
             </Button>
           </div>
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {processes.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-500">
+              <p className="col-span-full py-4 text-center text-xs text-zinc-500">
                 No processes configured yet.
               </p>
             ) : (
               processes.map((proc) => (
                 <div
                   key={proc.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm"
                 >
                   <div>
                     <Badge tone="slate" className="mr-2 font-mono">
                       {proc.code}
                     </Badge>
-                    <span className="font-medium text-slate-900">{proc.name}</span>
+                    <span className="font-medium text-zinc-900">{proc.name}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-zinc-500">
                       Used by {proc.usageCount} brand(s)
                     </span>
                     <Button
@@ -515,22 +583,24 @@ export function BrandsProcessesView({
             )}
           </div>
         </Card>
-      </div>
+      </section>
+      )}
 
+      {sectionTab === 'brands' && (
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/70 px-4 py-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <Briefcase className="h-4 w-4 text-indigo-600" />
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <Briefcase className="h-4 w-4 text-teal-700" />
               D2C Brands &amp; Their Processes ({brands.length})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Add brands, choose processes &amp; shifts, and inspect team structure.
+            </h3>
+            <p className="text-xs text-zinc-500">
+              Add brands, attach processes &amp; shift windows, and see team coverage structure.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
               <input
                 type="text"
                 value={brandSearch}
@@ -547,7 +617,7 @@ export function BrandsProcessesView({
         </div>
 
         {filteredBrands.length === 0 ? (
-          <Card className="p-6 text-center text-sm text-slate-500">
+          <Card className="p-6 text-center text-sm text-zinc-500">
             No brands yet. Add your first D2C brand above.
           </Card>
         ) : (
@@ -557,7 +627,7 @@ export function BrandsProcessesView({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-base font-semibold text-slate-900">
+                      <h3 className="text-base font-semibold text-zinc-900">
                         {brand.name}
                       </h3>
                       {brand.code && (
@@ -567,7 +637,7 @@ export function BrandsProcessesView({
                       )}
                     </div>
                     {brand.notes && (
-                      <p className="mt-0.5 text-xs text-slate-500">{brand.notes}</p>
+                      <p className="mt-0.5 text-xs text-zinc-500">{brand.notes}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -592,21 +662,21 @@ export function BrandsProcessesView({
 
                 <div className="mt-4 space-y-2">
                   {brand.brandProcesses.length === 0 ? (
-                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    <p className="rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-500">
                       No processes added yet.
                     </p>
                   ) : (
                     brand.brandProcesses.map((bp) => (
                       <div
                         key={bp.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2 text-xs"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <Badge tone="indigo" className="font-mono">
                               {bp.process.code}
                             </Badge>
-                            <span className="font-medium text-slate-900">
+                            <span className="font-medium text-zinc-900">
                               {bp.process.name}
                             </span>
                           </div>
@@ -636,7 +706,7 @@ export function BrandsProcessesView({
                                 e.target.value,
                               )
                             }
-                            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
+                            className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-700"
                           >
                             <option value="">Flexible / Daily (No fixed shift)</option>
                             {shifts.map((s) => (
@@ -681,6 +751,7 @@ export function BrandsProcessesView({
           </div>
         )}
       </section>
+      )}
 
       <Modal
         open={shiftModalOpen}
@@ -690,7 +761,7 @@ export function BrandsProcessesView({
       >
         <form onSubmit={(e) => void handleSaveShift(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Shift Name *
             </label>
             <input
@@ -703,7 +774,7 @@ export function BrandsProcessesView({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Start Time (24h) *
               </label>
               <input
@@ -715,7 +786,7 @@ export function BrandsProcessesView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 End Time (24h) *
               </label>
               <input
@@ -754,7 +825,7 @@ export function BrandsProcessesView({
         <form onSubmit={(e) => void handleSaveProcess(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Process Name *
               </label>
               <input
@@ -766,7 +837,7 @@ export function BrandsProcessesView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Short Code *
               </label>
               <input
@@ -779,7 +850,7 @@ export function BrandsProcessesView({
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Description
             </label>
             <input
@@ -812,7 +883,7 @@ export function BrandsProcessesView({
         <form onSubmit={(e) => void handleSaveBrand(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Brand Name *
               </label>
               <input
@@ -824,7 +895,7 @@ export function BrandsProcessesView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Code
               </label>
               <input
@@ -836,7 +907,7 @@ export function BrandsProcessesView({
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Notes
             </label>
             <input
@@ -849,10 +920,10 @@ export function BrandsProcessesView({
 
           {!editingBrand && processes.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium text-slate-700">
+              <p className="mb-2 text-xs font-medium text-zinc-700">
                 Select Processes &amp; Optional Shifts for This Brand:
               </p>
-              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+              <div className="space-y-2 rounded-lg border border-zinc-200 p-3">
                 {processes.map((proc) => {
                   const isChecked = Object.prototype.hasOwnProperty.call(
                     selectedProcesses,
@@ -864,12 +935,12 @@ export function BrandsProcessesView({
                       key={proc.id}
                       className="flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
-                      <label className="flex items-center gap-2 font-medium text-slate-800">
+                      <label className="flex items-center gap-2 font-medium text-zinc-800">
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => toggleInitialProcess(proc.id)}
-                          className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                          className="h-4 w-4 rounded border-zinc-300 text-zinc-700"
                         />
                         {proc.code} — {proc.name}
                       </label>
@@ -882,7 +953,7 @@ export function BrandsProcessesView({
                               [proc.id]: e.target.value,
                             }))
                           }
-                          className="rounded-md border border-slate-300 px-2 py-1 text-xs"
+                          className="rounded-md border border-zinc-300 px-2 py-1 text-xs"
                         >
                           <option value="">Flexible / Daily (No fixed shift)</option>
                           {shifts.map((s) => (
@@ -929,7 +1000,7 @@ export function BrandsProcessesView({
       >
         <form onSubmit={(e) => void handleAttachProcess(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Process *
             </label>
             <select
@@ -953,7 +1024,7 @@ export function BrandsProcessesView({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
               Shift (Optional)
             </label>
             <select

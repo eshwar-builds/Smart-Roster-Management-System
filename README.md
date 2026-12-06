@@ -8,11 +8,11 @@ This system helps an operations manager plan, generate, validate, and manage mon
 
 ## Technology Stack
 
-- **Frontend (`frontend/`):** React (JavaScript JSX), Vite, Tailwind CSS, Lucide React *(Recharts coming in Phase 7)*
+- **Frontend (`frontend/`):** React (JavaScript JSX), Vite, Tailwind CSS, Lucide React, Recharts
 - **Backend (`backend/`):** Node.js, Express (JavaScript ESM), REST APIs, Zod
 - **Database:** PostgreSQL with Prisma ORM (Neon)
 - **Scheduling Logic (`backend/src/engine/`):** Pure, deterministic rule-based JavaScript scheduling & conflict-validation engine
-- **Testing:** Vitest, Supertest *(Playwright coming in Phase 10)*
+- **Testing:** Vitest, Supertest, Playwright E2E
 
 ## Local Setup
 
@@ -55,4 +55,5 @@ This system helps an operations manager plan, generate, validate, and manage mon
 | Phase 7 | Multi-level roster views (Company, Pod, Brand, Process, Employee) | Done |
 | Phase 8 | Manual roster editing & real-time validation | Done |
 | Phase 9 | Handling changes & coverage gap resolution workflows | Done |
-| Phase 10 | Full 30+ sample dataset, edge-case testing & requirement audit | Next |
+| Phase 10 | Full 30+ sample dataset, edge-case testing & requirement audit | Done |
+| Phase 11 | UI polish, deployment (Vercel/Render/Neon), docs & submission | Next |
