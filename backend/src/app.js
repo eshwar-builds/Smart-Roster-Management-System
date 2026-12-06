@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { ZodError } from 'zod';
+import { parseAllowedOrigins } from './config/env.js';
 import { createAssignmentsRouter } from './routes/assignments.routes.js';
 import { createBrandsRouter } from './routes/brands.routes.js';
 import { createEmployeesRouter } from './routes/employees.routes.js';
@@ -18,14 +19,30 @@ import { AppError, mapPrismaError } from './utils/errors.js';
  */
 export function createApp(deps) {
   const app = express();
+  const allowedOrigins = parseAllowedOrigins(deps.frontendUrl);
 
   app.use(
     cors({
-      origin: deps.frontendUrl,
+      origin(requestOrigin, callback) {
+        if (!requestOrigin) {
+          callback(null, true);
+          return;
+        }
+        const normalized = requestOrigin.trim().replace(/\/+$/, '');
+        callback(null, allowedOrigins.includes(normalized));
+      },
       credentials: true,
     }),
   );
   app.use(express.json());
+
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'smart-roster-backend',
+      health: '/api/health',
+    });
+  });
 
   app.get('/api/health', async (_req, res) => {
     try {

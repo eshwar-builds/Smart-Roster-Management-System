@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { loadEnv } from '../src/config/env.js';
+import { loadEnv, parseAllowedOrigins } from '../src/config/env.js';
 import { mapPrismaError } from '../src/utils/errors.js';
 
 describe('Phase 2 backend setup & health checks', () => {
@@ -72,5 +72,34 @@ describe('Phase 2 backend setup & health checks', () => {
     expect(mapped?.statusCode).toBe(503);
     expect(mapped?.message).toContain('waking up or temporarily unreachable');
     expect(mapped?.message).not.toContain('secret-host');
+  });
+
+  it('normalizes trailing slashes and supports comma-separated FRONTEND_URL CORS origins', async () => {
+    process.env.FRONTEND_URL = 'https://smart-roster.vercel.app/, http://localhost:5173/';
+    const env = loadEnv(false);
+    expect(parseAllowedOrigins(env.FRONTEND_URL)).toEqual([
+      'https://smart-roster.vercel.app',
+      'http://localhost:5173',
+    ]);
+
+    const app = createApp({
+      frontendUrl: env.FRONTEND_URL,
+      checkDatabase: async () => true,
+    });
+    const server = app.listen(0);
+    try {
+      const { port } = server.address();
+      const rootRes = await fetch(`http://127.0.0.1:${port}/`);
+      expect(rootRes.status).toBe(200);
+
+      const corsRes = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        headers: { Origin: 'https://smart-roster.vercel.app' },
+      });
+      expect(corsRes.headers.get('access-control-allow-origin')).toBe(
+        'https://smart-roster.vercel.app',
+      );
+    } finally {
+      await new Promise((resolve) => server.close(() => resolve()));
+    }
   });
 });

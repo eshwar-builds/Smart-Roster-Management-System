@@ -25,8 +25,14 @@ async function apiRequest(path, options) {
 }
 
 export const api = {
-  health: () =>
-    fetch(`${API_BASE_URL}/api/health`).then(async (res) => res.json()),
+  health: async () => {
+    const res = await fetch(`${API_BASE_URL}/api/health`, { cache: 'no-store' });
+    const body = await res.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      throw new Error(`Unexpected health check response (${res.status})`);
+    }
+    return body;
+  },
 
   pods: {
     list: () => apiRequest('/api/pods'),

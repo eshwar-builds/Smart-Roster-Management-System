@@ -3,9 +3,32 @@ import { z } from 'zod';
 
 dotenv.config();
 
+/**
+ * Splits a single URL or comma-separated list into normalized origins (no trailing slashes).
+ */
+export function parseAllowedOrigins(raw = 'http://localhost:5173') {
+  return String(raw)
+    .split(',')
+    .map((item) => item.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  FRONTEND_URL: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((val) => parseAllowedOrigins(val).join(','))
+    .refine(
+      (val) => {
+        const origins = parseAllowedOrigins(val);
+        return (
+          origins.length > 0 &&
+          origins.every((origin) => z.string().url().safeParse(origin).success)
+        );
+      },
+      'FRONTEND_URL must be a valid URL or comma-separated list of URLs.',
+    ),
   DATABASE_URL: z
     .string()
     .min(1, 'DATABASE_URL is required in backend/.env to connect to PostgreSQL.')

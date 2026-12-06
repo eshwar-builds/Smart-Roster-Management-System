@@ -16,7 +16,7 @@ import { TeamManagementView } from './components/management/TeamManagementView';
 import { WorkingRulesView } from './components/management/WorkingRulesView';
 import { RosterGeneratorView } from './components/roster/RosterGeneratorView';
 import { Button, Card } from './components/ui/primitives';
-import { api } from './lib/api';
+import { api, API_BASE_URL } from './lib/api';
 
 export function App() {
   // Roster is the main Home workspace; operational catalogs live in secondary setup tabs.
@@ -32,6 +32,7 @@ export function App() {
   const [leaves, setLeaves] = useState([]);
   const [rosters, setRosters] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [slowWakeNotice, setSlowWakeNotice] = useState(false);
   const [banner, setBanner] = useState(null);
 
   const notify = useCallback((message, type = 'success') => {
@@ -54,14 +55,27 @@ export function App() {
       ]);
     }
 
+    const wakeTimer = setTimeout(() => setSlowWakeNotice(true), 2500);
     try {
       let results;
-      try {
-        results = await loadWorkspaceOnce();
-      } catch {
-        // Retry once after Neon free-tier compute auto-suspend wakeup
-        await new Promise((resolve) => setTimeout(resolve, 900));
-        results = await loadWorkspaceOnce();
+      const retryDelaysMs = [1500, 3500];
+      let lastError = null;
+      for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+        try {
+          results = await loadWorkspaceOnce();
+          lastError = null;
+          break;
+        } catch (err) {
+          lastError = err;
+          if (attempt < retryDelaysMs.length) {
+            await new Promise((resolve) =>
+              setTimeout(resolve, retryDelaysMs[attempt]),
+            );
+          }
+        }
+      }
+      if (!results) {
+        throw lastError ?? new Error('Failed to load workspace data');
       }
 
       const [
@@ -87,6 +101,7 @@ export function App() {
       setHolidays(holidaysRes);
       setLeaves(leavesRes);
       setRosters(rostersRes);
+      setBanner((prev) => (prev?.type === 'error' ? null : prev));
     } catch (err) {
       setHealth(null);
       const rawMessage =
@@ -95,10 +110,12 @@ export function App() {
           : 'Failed to load workspace data from backend';
       const friendlyMessage =
         rawMessage === 'Failed to fetch'
-          ? 'Cannot reach the backend server (http://localhost:4000). Make sure the backend is running and click Refresh.'
+          ? `Cannot reach the API server (${API_BASE_URL}). Free cloud servers can take ~30–50 seconds to wake up — wait a moment and click Refresh.`
           : rawMessage;
       notify(friendlyMessage, 'error');
     } finally {
+      clearTimeout(wakeTimer);
+      setSlowWakeNotice(false);
       setLoading(false);
     }
   }, [notify]);
@@ -273,8 +290,15 @@ export function App() {
         )}
 
         {loading ? (
-          <Card className="p-12 text-center text-sm text-zinc-500">
-            Loading operations workspace...
+          <Card className="p-12 text-center space-y-2">
+            <p className="text-sm font-medium text-zinc-700">
+              Loading operations workspace...
+            </p>
+            {slowWakeNotice && (
+              <p className="text-xs text-zinc-500">
+                Waking up free cloud server &amp; PostgreSQL compute — first load after idle can take ~30–50 seconds.
+              </p>
+            )}
           </Card>
         ) : activeTab === 'roster' ? (
           <RosterGeneratorView
