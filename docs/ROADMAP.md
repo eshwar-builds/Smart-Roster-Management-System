@@ -31,7 +31,7 @@
 | **8** | Manual Roster Editing & Real-Time Validation | Phase 6, 7 | None | `DONE` |
 | **9** | Handling Changes & Coverage Gap Resolution Workflows | Phase 6, 8 | None | `DONE` |
 | **10** | Full 30+ Sample Dataset, Edge-Case Testing & Requirement Audit | Phase 9 | Playwright (E2E suite) | `DONE` |
-| **11** | UI Polish, Deployment (Vercel/Render/Neon), Docs & Submission | Phase 10 | None | `DONE (Ready for Live Cloud Links)` |
+| **11** | UI Polish, Deployment (Vercel/Render/Neon), Docs & Submission | Phase 10 | None | `DONE` |
 
 ---
 

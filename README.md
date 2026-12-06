@@ -2,12 +2,18 @@
 
 A full-stack operational scheduling and roster management system built for the **DataStraw Tech Internship Assessment**. It helps an operations manager plan, generate, validate, edit, and adapt monthly rosters across multiple D2C brands, processes, and operational pods without treating client coverage like a flat spreadsheet.
 
+- **Live Application (Vercel):** https://smart-roster-management-system-murex.vercel.app
+- **Live Backend API (Render):** https://smart-roster-management-system-i2uj.onrender.com/api/health
+- **GitHub Repository:** https://github.com/eshwar-builds/Smart-Roster-Management-System
+
+> *(Note: The Render backend runs on the free tier and sleeps after ~15 minutes of inactivity; the first load can take ~30–50 seconds while the server and Neon PostgreSQL compute wake up.)*
+
 ---
 
 ## Live Architecture & Technology Stack
 
-- **Frontend (`frontend/`):** React 19 (JavaScript `.jsx`), Vite 8, Tailwind CSS v4, Lucide React, Recharts — ready for **Vercel** (`frontend/vercel.json`)
-- **Backend (`backend/`):** Node.js, Express 5 (JavaScript ESM `.js`), Zod v4 validation, Prisma 6 ORM — ready for **Render** (`render.yaml`)
+- **Frontend (`frontend/`):** React 19 (JavaScript `.jsx`), Vite 8, Tailwind CSS v4, Lucide React, Recharts — deployed on **Vercel** (`frontend/vercel.json`)
+- **Backend (`backend/`):** Node.js, Express 5 (JavaScript ESM `.js`), Zod v4 validation, Prisma 6 ORM — deployed on **Render** (`render.yaml`)
 - **Database:** PostgreSQL hosted on **Neon** (`backend/prisma/schema.prisma`)
 - **Pure Scheduling & Validation Engine (`backend/src/engine/`):** Deterministic, framework-free JavaScript modules (`calendar.js`, `generator.js`, `validator.js`, `views.js`, `editor.js`, `changes.js`) with zero Express, Prisma, or React coupling
 - **Verification:** Vitest + Supertest (`9` test files, `33` backend tests) and Playwright Chromium E2E (`3` full desktop + mobile flows)
@@ -173,4 +179,4 @@ Assuming ~65–75 employees and ~25–30 brands (`~2,300` entries per monthly ru
 | Phase 8 | Manual roster editing & real-time validation | Done |
 | Phase 9 | Handling changes & coverage gap resolution workflows | Done |
 | Phase 10 | Full 32-employee sample dataset, Playwright E2E, UX hierarchy & brand rule simulator | Done |
-| Phase 11 | Cloud deployment prep (`render.yaml`, `vercel.json`, CORS, wake-up UX) & PDF Q&A docs | Ready for Live Cloud Links |
+| Phase 11 | Cloud deployment (`Vercel` + `Render` + `Neon`), cold-start UX & PDF Q&A docs | Done |

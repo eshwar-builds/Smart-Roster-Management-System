@@ -107,7 +107,7 @@ The goal is **not** to build a simple calendar or digitize a spreadsheet, but to
   - Clean GitHub repository with `README.md`, setup instructions, `.env.example`, and answers to all 8 "Tell Us How You Think" questions (PDF Section 8).
   - Approach note + demo-ready workflows for a 3–5 minute walkthrough.
 
-> **Phase 11 Audit Status:** All mandatory functional, edge-case, and sample-data requirements (`REQ-A1`–`REQ-A5`, `REQ-B1`–`REQ-B6`, `REQ-C1`–`REQ-C4`, `REQ-D1`–`REQ-D6`, `REQ-E1`–`REQ-E6`, `REQ-F1`–`REQ-F3` including both employee absences and brand requirement changes, and `REQ-S1`) are implemented and verified across Vitest, PostgreSQL, and Playwright E2E checks. `README.md` (with all 8 Section 8 answers + Approach Note), `render.yaml`, `frontend/vercel.json`, flexible CORS, and cold-start wake-up UX are ready; only linking the live Render/Vercel dashboards and recording the demo video remain.
+> **Phase 11 Audit Status:** All mandatory functional, edge-case, and sample-data requirements (`REQ-A1`–`REQ-A5`, `REQ-B1`–`REQ-B6`, `REQ-C1`–`REQ-C4`, `REQ-D1`–`REQ-D6`, `REQ-E1`–`REQ-E6`, `REQ-F1`–`REQ-F3` including both employee absences and brand requirement changes, and `REQ-S1`) are implemented, tested (`Vitest`, `Supertest`, `Playwright E2E`), and deployed live (`https://smart-roster-management-system-murex.vercel.app` -> `https://smart-roster-management-system-i2uj.onrender.com` -> Neon PostgreSQL), with `README.md` answering all 8 Section 8 questions + Approach Note. Only the user's demo video and submission email remain.
 
 ---
 
