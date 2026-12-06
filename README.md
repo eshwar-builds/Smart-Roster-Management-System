@@ -92,23 +92,6 @@ npm run test:e2e
 
 ---
 
-## Free Cloud Deployment Guide (Neon + Render + Vercel)
-
-1. **PostgreSQL (`Neon`):** Keep your hosted Neon database running (`DATABASE_URL` copied from Neon dashboard) and verify schema + demo seed via `npx prisma migrate deploy && npm run prisma:seed`.
-2. **Backend API (`Render` Web Service using `render.yaml`):**
-   - Root Directory: `backend`
-   - Build Command: `npm install && npm run prisma:generate`
-   - Start Command: `npx prisma migrate deploy && npm run prisma:seed && npm start`
-   - Environment Variables: `DATABASE_URL` (your Neon URL) and `FRONTEND_URL` (your Vercel URL, trailing slashes stripped automatically)
-3. **Frontend App (`Vercel` Project using `frontend/vercel.json`):**
-   - Framework Preset: `Vite` | Root Directory: `frontend`
-   - Build Command: `npm run build` | Output Directory: `dist`
-   - Environment Variable: `VITE_API_URL` = your live Render URL (`https://<your-backend>.onrender.com`)
-
-> Note: On Render's free tier, idle services sleep after ~15 minutes of inactivity and take ~30–50 seconds to wake on the first request. `App.jsx` automatically retries with a clear wake-up status notice.
-
----
-
 ## Tell Us How You Think (Assessment Q&A — PDF Section 8)
 
 ### 1. How did you model employees, brands, processes, pods, and their relationships?
@@ -158,25 +141,3 @@ Assuming ~65–75 employees and ~25–30 brands (`~2,300` entries per monthly ru
 1. **Auto-Assign Backup / Fair Rotation Scoring (PDF Sec. 6):** Add an optional "Auto-Fill Eligible Backups" assistant in Conflicts & Resolution that balances weekend/holiday cover fairly across Pods (`fairOffDistribution` score) while still requiring manager review before committing.
 2. **CSV / Excel Export & Pod Lead Sign-Off:** Export clean monthly matrices per Brand/Pod/Employee for payroll & client billing reconciliation, plus optional Pod Lead approval checkpoints before final Ops Manager publication.
 3. **Rule Preset Templates & Bulk Importer:** Add CSV onboarding for new brands/employees alongside unit tests verifying solver optimality across 60+ day multi-month continuity.
-
----
-
-## Project Documentation & Phase Tracker
-
-- [Project Rules (`AGENTS.md`)](AGENTS.md)
-- [Requirements Mapping (`docs/REQUIREMENTS.md`)](docs/REQUIREMENTS.md)
-- [Phased Roadmap (`docs/ROADMAP.md`)](docs/ROADMAP.md)
-
-| Phase | Scope | Status |
-| :--- | :--- | :--- |
-| Phase 1 | Project understanding, repo setup, rules & roadmap | Done |
-| Phase 2 | Project scaffolding, Express/Vite shells & Neon PostgreSQL schema | Done |
-| Phase 3 | Pods, Pod Leads, Employees, Shifts, Processes, Brands & Assignments | Done |
-| Phase 4 | Working calendars, weekly offs, holidays, leaves & comp-offs | Done |
-| Phase 5 | Deterministic scheduling engine & monthly roster generation | Done |
-| Phase 6 | Mandatory constraint validation & conflict detection engine | Done |
-| Phase 7 | Multi-level roster views (Company, Pod, Brand, Process, Employee) | Done |
-| Phase 8 | Manual roster editing & real-time validation | Done |
-| Phase 9 | Handling changes & coverage gap resolution workflows | Done |
-| Phase 10 | Full 32-employee sample dataset, Playwright E2E, UX hierarchy & brand rule simulator | Done |
-| Phase 11 | Cloud deployment (`Vercel` + `Render` + `Neon`), cold-start UX & PDF Q&A docs | Done |
