@@ -45,7 +45,7 @@ function makeBrand({
   };
 }
 
-describe('Phase 6 mandatory constraint validation & conflict detection engine', () => {
+describe('Constraint validation and conflict detection engine', () => {
   it('flags UNCOVERED_PROCESS, UNDERSTAFFED_PROCESS, OFF_LEAVE_CONFLICT, and MULTI_BRAND_CASCADE', () => {
     const emp1 = {
       id: 'e1',

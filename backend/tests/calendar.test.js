@@ -11,7 +11,7 @@ import {
 } from '../src/engine/calendar.js';
 import { AppError } from '../src/utils/errors.js';
 
-function createPhase4TestServices() {
+function createCalendarTestServices() {
   let seq = 1;
   const nextId = (prefix) => `${prefix}_${seq++}`;
 
@@ -254,7 +254,7 @@ function createPhase4TestServices() {
   };
 }
 
-describe('Phase 4 calendar rules, overrides, holidays, and leaves', () => {
+describe('Operating calendar rules, overrides, holidays, and leaves', () => {
   it('evaluates operating calendar types, holiday scopes, and override precedence accurately', () => {
     const holidays = [
       { id: 'h1', date: '2026-12-25', name: 'Christmas', brandId: null },
@@ -365,11 +365,11 @@ describe('Phase 4 calendar rules, overrides, holidays, and leaves', () => {
     expect(findEmployeeAbsenceOnDate({ employeeId: 'e1', date: '2026-12-15', leavesAndCompOffs: records })).toBeNull();
   });
 
-  it('supports Phase 4 REST endpoints for per-process rules, overrides, holidays, leaves, and weekly offs', async () => {
+  it('supports REST endpoints for per-process rules, overrides, holidays, leaves, and weekly offs', async () => {
     const app = createApp({
       frontendUrl: 'http://localhost:5173',
       checkDatabase: async () => true,
-      services: createPhase4TestServices(),
+      services: createCalendarTestServices(),
     });
 
     // 1. Two employees with different weekly-off patterns

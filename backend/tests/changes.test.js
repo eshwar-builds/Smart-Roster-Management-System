@@ -203,12 +203,12 @@ function createChangeWorld() {
   };
 }
 
-describe('Phase 9 incremental change handling & coverage gap resolution', () => {
+describe('Mid-month change impact handling and cover candidate resolution', () => {
   it('flags exact single-resource gaps and evaluates multi-employee capacity (absorbed Friday vs. deficit Saturday)', () => {
     const world = createChangeWorld();
     expect(world.generated.status).toBe('VALIDATED');
 
-    // Scenario A (REQ-F2): Single-resource Aarav (EMP-001) goes on PLANNED_LEAVE Dec 10–11
+    // Scenario A: Single-resource Aarav (EMP-001) goes on PLANNED_LEAVE Dec 10–11
     const singleReport = analyzeRosterChangeImpact({
       year: 2026,
       month: 12,
@@ -251,7 +251,7 @@ describe('Phase 9 incremental change handling & coverage gap resolution', () => 
       ),
     ).toBe(false);
 
-    // Scenario B (REQ-F3): Multi-employee Neha (EMP-002) leaves Fri Dec 11 (minStaff=1) + Sat Dec 12 (peak minStaff=2)
+    // Scenario B: Multi-employee Neha (EMP-002) leaves Fri Dec 11 (minStaff=1) + Sat Dec 12 (peak minStaff=2)
     const multiReport = analyzeRosterChangeImpact({
       year: 2026,
       month: 12,

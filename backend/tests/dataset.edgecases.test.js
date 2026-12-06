@@ -84,8 +84,8 @@ function hydrateSampleForEngine(ds) {
   return { employees, brands, assignments, holidays, leavesAndCompOffs };
 }
 
-describe('Phase 10 dataset distribution invariants & scheduling edge cases', () => {
-  it('validates REQ-S1 dataset invariants (>=30 employees, 5 Pods & Pod Leads, ~80/20 brand ratio) and generates cleanly', () => {
+describe('Sample dataset distribution and scheduling edge cases', () => {
+  it('validates dataset topology (>=30 employees, 5 Pods & Pod Leads, ~80/20 brand ratio) and generates cleanly', () => {
     expect(sampleDataset.employees.length).toBeGreaterThanOrEqual(30);
     expect(sampleDataset.pods.length).toBeGreaterThanOrEqual(4);
 

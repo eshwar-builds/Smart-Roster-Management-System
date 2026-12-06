@@ -544,7 +544,7 @@ function createInMemoryManagementServices() {
   };
 }
 
-describe('Phase 3 shift timing helper & management REST APIs', () => {
+describe('Shift timing helper and management REST APIs', () => {
   it('computes normal and overnight shift durations accurately', () => {
     expect(parseShiftTiming('09:00', '18:00')).toEqual({
       startMinutes: 540,

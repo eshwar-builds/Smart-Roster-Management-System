@@ -113,7 +113,7 @@ function makeWorld() {
   };
 }
 
-describe('Phase 8 manual roster editing & real-time validation', () => {
+describe('Manual roster editing and live impact validation', () => {
   it('simulates edits in memory: flags gap on Weekly Off, resolves via cover, and detects overlapping shift cover', () => {
     const world = makeWorld();
 

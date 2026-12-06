@@ -256,7 +256,7 @@ export function findCoverCandidatesForSlot({
 /**
  * Evaluates incremental mid-month operational changes (sudden employee absence or
  * live rule updates) without regenerating unaffected employees' schedules.
- * Distinguishes single-resource gaps vs. multi-employee absorption (`REQ-F1`–`REQ-F3`).
+ * Distinguishes single-resource gaps vs. multi-employee absorption.
  */
 export function analyzeRosterChangeImpact({
   year,

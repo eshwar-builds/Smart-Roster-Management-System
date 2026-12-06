@@ -1,8 +1,5 @@
 /**
- * Public entry point for the pure scheduling and validation engine.
- * Phase 4 adds operating calendar, staffing override, and absence evaluation.
- * Phase 5 adds deterministic monthly roster generation here.
- * Phase 6 adds independent constraint validation and conflict diagnostics here.
+ * Public entry point for the scheduling, validation, and impact analysis engine.
  */
 
 export * from './constants.js';

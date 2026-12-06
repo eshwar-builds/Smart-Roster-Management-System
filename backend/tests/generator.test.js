@@ -132,7 +132,7 @@ function createInMemoryRosterService() {
   };
 }
 
-describe('Phase 5 deterministic monthly roster generator', () => {
+describe('Deterministic monthly roster generator', () => {
   it('supports 28, 29 (leap year), 30, and 31-day months accurately', () => {
     expect(buildMonthDates(2027, 2)).toHaveLength(28);
     expect(buildMonthDates(2028, 2)).toHaveLength(29);

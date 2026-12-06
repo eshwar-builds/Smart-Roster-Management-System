@@ -4,7 +4,7 @@ import { createApp } from '../src/app.js';
 import { loadEnv, parseAllowedOrigins } from '../src/config/env.js';
 import { mapPrismaError } from '../src/utils/errors.js';
 
-describe('Phase 2 backend setup & health checks', () => {
+describe('Backend config, health checks, and Prisma error mapping', () => {
   const originalEnv = { ...process.env };
 
   afterEach(() => {

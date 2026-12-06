@@ -202,7 +202,7 @@ function createFixtureWorld() {
   };
 }
 
-describe('Phase 7 multi-level roster views & API query parity', () => {
+describe('Multi-level roster views and API query parity', () => {
   it('builds Company, Pod, Brand, Process, and Employee views with unassigned Pod fallback and Recharts series', () => {
     const world = createFixtureWorld();
     const views = buildRosterViews(world);
