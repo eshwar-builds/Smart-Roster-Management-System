@@ -1,74 +1,62 @@
 # Smart Roster Management System
 
-A full-stack operational scheduling and roster management system built for the **DataStraw Tech Internship Assessment**. It helps an operations manager plan, generate, validate, edit, and adapt monthly rosters across multiple D2C brands, processes, and operational pods without treating client coverage like a flat spreadsheet.
+I built this full-stack roster management app for the DataStraw Tech Internship Assessment. The goal was not just to draw a monthly calendar, but to handle the real operational scheduling constraints across multiple D2C brands, processes, and pods.
 
-- **Live Application (Vercel):** https://smart-roster-management-system-murex.vercel.app
-- **Live Backend API (Render):** https://smart-roster-management-system-i2uj.onrender.com/api/health
-- **GitHub Repository:** https://github.com/eshwar-builds/Smart-Roster-Management-System
+- **Live App:** https://smart-roster-management-system-murex.vercel.app
+- **Backend Health Check:** https://smart-roster-management-system-i2uj.onrender.com/api/health
+- **Repository:** https://github.com/eshwar-builds/Smart-Roster-Management-System
 
-> *(Note: The Render backend runs on the free tier and sleeps after ~15 minutes of inactivity; the first load can take ~30–50 seconds while the server and Neon PostgreSQL compute wake up.)*
+*(Heads up: the backend is hosted on Render's free tier, so if nobody has visited for ~15 minutes, the first page load takes about 30 to 50 seconds while the server wakes up. The UI retries automatically.)*
 
----
+## How I Approached the Problem
 
-## Live Architecture & Technology Stack
+In multi-brand CX operations, the main mistake in simple roster spreadsheets is mixing a brand's operating calendar with an employee's personal schedule. A brand's Customer Support queue might run 365 days a year while its NDR queue closes on Sundays and public holidays, and the employee covering them still needs their own weekly offs, planned leaves, and non-overlapping shifts.
 
-- **Frontend (`frontend/`):** React 19 (JavaScript `.jsx`), Vite 8, Tailwind CSS v4, Lucide React, Recharts — deployed on **Vercel** (`frontend/vercel.json`)
-- **Backend (`backend/`):** Node.js, Express 5 (JavaScript ESM `.js`), Zod v4 validation, Prisma 6 ORM — deployed on **Render** (`render.yaml`)
-- **Database:** PostgreSQL hosted on **Neon** (`backend/prisma/schema.prisma`)
-- **Pure Scheduling & Validation Engine (`backend/src/engine/`):** Deterministic, framework-free JavaScript modules (`calendar.js`, `generator.js`, `validator.js`, `views.js`, `editor.js`, `changes.js`) with zero Express, Prisma, or React coupling
-- **Verification:** Vitest + Supertest (`9` test files, `33` backend tests) and Playwright Chromium E2E (`3` full desktop + mobile flows)
+To model this properly, I kept brand-process rules and employee availability completely separate, joined only through flexible assignments (`Employee <-> BrandProcess`). All of the scheduling, conflict checking, edit previews, and mid-month impact simulation live as plain JavaScript modules inside `backend/src/engine/` with no Express, Prisma, or React imports.
 
-```text
-  [Vercel: React + Vite UI]
-             │ HTTPS / REST JSON (VITE_API_URL)
-             ▼
-  [Render: Express 5 API + Zod] ──► [Pure JS Engine: backend/src/engine/]
-             │ Prisma 6 ORM
-             ▼
-  [Neon PostgreSQL Database]
-```
+Hard constraints (client coverage rules, overlapping shift windows, approved leaves, comp-offs, active dates, and Fixed weekly offs) always win over soft preferences (flexible target off days or work-streak limits). Whenever a 365-day single-resource brand has an off day or someone goes on sudden leave, the roster flags the exact gap as a blocking error instead of hiding it, keeps everyone else's schedule untouched, and ranks available backup candidates for quick cover assignment.
 
----
+## Tech Stack
 
-## Approach Note
+- **Frontend:** React 19 (JavaScript), Vite, Tailwind CSS, Lucide icons, Recharts (hosted on Vercel)
+- **Backend:** Node.js, Express 5 (ESM JavaScript), Zod validation, Prisma 6 (hosted on Render)
+- **Database:** PostgreSQL on Neon
+- **Scheduling Engine:** Pure deterministic JavaScript (`calendar.js`, `generator.js`, `validator.js`, `views.js`, `editor.js`, `changes.js`)
+- **Tests:** Vitest + Supertest (9 backend test files, 33 tests) and Playwright E2E (3 end-to-end Chromium specs)
 
-The core challenge in multi-brand CX operations is that **brand operating calendars** (e.g., 365-day `CS` vs. Sunday-off `NDR` inside the same brand) and **employee working rules** (weekly offs, approved leaves, comp-offs, active dates, and shift compatibility) are fundamentally independent entities connected by flexible `Employee <-> BrandProcess` allocations.
+## Preloaded Sample Data
 
-Instead of hardcoding single-staff assumptions or allowing silent invalid schedules, the backend isolates scheduling (`generator.js`), authoritative validation (`validator.js`), manual diff preview (`editor.js`), and mid-month impact simulation (`changes.js`) into pure deterministic functions. Hard constraints (operating requirements, shift overlaps, approved leaves/comp-offs, active start/stop dates, and Fixed weekly offs) always outrank soft preferences (Preferred target off days and consecutive-day streaks). Whenever a 365-day single-resource brand takes a mandatory off or an employee becomes unavailable mid-month, the system explicitly flags the gap (`ERROR`), blocks clean publishing until resolved, preserves unaffected team schedules, and ranks eligible backup candidates (`Trained Backup`, `Bench / Free Today`, `Compatible Shift`, `Flexible Off Swap`) for one-click review.
+The database seed (`backend/prisma/sampleDataset.json`) loads a realistic starting setup so the live app works out of the box:
 
----
+- 32 employees (30 active plus 2 inactive / mid-month inactive edge cases)
+- 5 operational pods (`Pod Alpha` to `Pod Epsilon`) with 5 Pod Leads (`EMP-001` through `EMP-004` and `EMP-006`)
+- 12 D2C brands across 6 processes and 14 shifts:
+  - 9 single-resource brands (75%), where one dedicated person handles every process for that brand
+  - 3 multi-employee brands (25%): `UrbanThread` (3 employees split across processes), `GlowSkin` (4 employees with shared CS), and `VoltGear` (6 employees with shared CS/WAR and Saturday peak staffing)
+  - 2 multi-brand employees (`EMP-003` and `EMP-004`) to test cross-account cascade conflicts
+- All 4 calendar patterns (`ALWAYS_365`, `DAILY_EXCEPT_HOLIDAYS`, `SUNDAYS_AND_HOLIDAYS_OFF`, `CUSTOM_WEEKDAYS`), 4 staffing overrides, 5 public holidays, and 7 planned leaves / approved comp-offs
 
-## Preloaded Sample Dataset (`backend/prisma/sampleDataset.json`)
+## Running It Locally
 
-- **32 Employees** (`30` active, `2` inactive / mid-month inactive edge cases) organized across **5 Operational Pods** (`Pod Alpha` through `Pod Epsilon`) with **5 Pod Leads** (`EMP-001`–`EMP-004`, `EMP-006`)
-- **12 D2C Brands** (`35` configured Brand Processes across `6` Processes and `14` Shift definitions):
-  - **9 Single-Resource Brands (75%)**: one dedicated employee handles all processes assigned to that brand
-  - **3 Multi-Employee Brands (25%)**: `UrbanThread` (`3` workers split by process), `GlowSkin` (`4` workers with shared `CS`), and `VoltGear` (`6` workers with shared `CS` & `WAR` and Saturday `minStaff` override)
-  - **2 Multi-Brand Employees** (`EMP-003`, `EMP-004`), demonstrating cross-account cascade gaps when one worker takes leave
-- **Diverse Operating Rules**: `ALWAYS_365`, `DAILY_EXCEPT_HOLIDAYS`, `SUNDAYS_AND_HOLIDAYS_OFF`, `CUSTOM_WEEKDAYS`, plus `4` peak-day staffing overrides, `5` public holidays, and `7` leaves / approved comp-offs
+You'll need Node.js 20+ and a PostgreSQL database (a free Neon connection string works well).
 
----
+**1. Backend**
 
-## Local Setup Instructions
-
-### Prerequisites
-- Node.js 20+ and npm
-- A PostgreSQL database (such as a free **Neon** database at `neon.tech`)
-
-### 1. Backend Setup
 ```bash
 cd backend
 cp .env.example .env
-# Edit backend/.env and paste your PostgreSQL URL into DATABASE_URL
+# Add your PostgreSQL URL to DATABASE_URL in backend/.env
 npm install
 npx prisma generate
 npx prisma migrate deploy
 npm run prisma:seed
 npm run dev
 ```
-> **Seed Safety:** `npm run prisma:seed` safely skips seeding if employees already exist. Use `npm run prisma:reset-demo` only when intentionally resetting demo data.
 
-### 2. Frontend Setup
+`npm run prisma:seed` skips automatically if data is already present so you don't overwrite your DB by accident. If you ever want a clean reset back to demo data, run `npm run prisma:reset-demo`.
+
+**2. Frontend**
+
 ```bash
 cd frontend
 cp .env.example .env
@@ -76,68 +64,77 @@ cp .env.example .env
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`. Monthly Roster loads directly as the home workspace.
 
-### 3. Run Automated Tests
+Open `http://localhost:5173`. The app boots directly into the Monthly Roster workspace.
+
+**3. Running Tests**
+
 ```bash
-# Backend unit + API integration suite (Vitest + Supertest)
+# Backend unit and API tests
 cd backend
 npm test
 
-# Frontend production build + Playwright Chromium E2E suite (requires local dev servers running)
+# Frontend build and Playwright E2E tests (with local servers running)
 cd ../frontend
 npm run build
 npm run test:e2e
 ```
 
----
-
-## Tell Us How You Think (Assessment Q&A — PDF Section 8)
+## Tell Us How You Think
 
 ### 1. How did you model employees, brands, processes, pods, and their relationships?
-I modeled the domain relationally in PostgreSQL/Prisma (`backend/prisma/schema.prisma`) around **separation of responsibilities**:
-- **Organization Layer (`Pod` <-> `Employee`):** Each `Employee` belongs optionally to one `Pod`, and a `Pod` designates one `Employee` as `podLead`. Assigning or removing a `podLeadId` automatically keeps `Employee.role` (`POD_LEAD` vs. `AGENT`) synchronized so organizational ownership never drifts.
-- **Client & Operations Layer (`Brand` -> `BrandProcess` <- `Process`, `Shift`, `StaffingOverride`):** Instead of putting schedule rules on a `Brand`, operating rules (`calendarType`, `operatingWeekdays`, `obeysPublicHolidays`, `defaultMinStaff`, optional default `Shift`, and weekday/date `StaffingOverride` records) live on the `(Brand, Process)` junction (`BrandProcess`). That lets `CS` run 365 days while `NDR` on the exact same brand closes on Sundays and holidays.
-- **Resource Allocation Layer (`Assignment`):** `Assignment` is a flexible many-to-many link between `Employee` and `BrandProcess` with optional `shiftId` override, `assignmentRole` (`PRIMARY`, `SHARED`, `BACKUP`), and optional `startDate`/`endDate`. Single-resource brands simply link one employee to all of a brand's `BrandProcess` rows, while multi-employee brands link different employees across split or shared processes—or one employee across multiple brands.
+
+I split the Prisma schema (`backend/prisma/schema.prisma`) into three clear parts:
+
+1. **People & Pods:** Each `Employee` can belong to one `Pod`, and each `Pod` links to a `podLead`. Whenever you pick or change a Pod Lead in the UI, the backend automatically updates that person's `role` (`POD_LEAD` vs `AGENT`) so pod ownership never gets out of sync.
+2. **Brands, Processes & Calendars:** Instead of putting operating rules on the `Brand` table, rules live on the `BrandProcess` join table (`calendarType`, `operatingWeekdays`, `obeysPublicHolidays`, `defaultMinStaff`, optional `Shift`, and `StaffingOverride` rows). That way Customer Support on a brand can run 365 days while NDR on the exact same brand stays closed on Sundays and holidays.
+3. **Allocations:** `Assignment` links an `Employee` to a `BrandProcess` with a role (`PRIMARY`, `SHARED`, `BACKUP`), an optional shift override, and optional start/end dates. Single-resource brands just link one employee to all processes of a brand, while multi-employee brands link different employees across split or shared processes.
 
 ### 2. How does your system generate a roster and determine whether it satisfies the required constraints?
-Generation and verification are split into two distinct deterministic stages in `backend/src/engine/`:
-1. **Multi-Pass Deterministic Generator (`generator.js`):**
-   - Evaluates every `(BrandProcess, Date)` operating status and required headcount using `evaluateBrandProcessDay()` (`calendar.js`).
-   - Locks mandatory non-working states first (`inactiveFrom` unavailability, approved `PLANNED_LEAVE` / `APPROVED_COMP_OFF` / `UNAVAILABLE`, and `PUBLIC_HOLIDAY` where an employee's processes are closed).
-   - Places weekly offs in strict priority order: **Fixed** weekly off weekdays first -> **Preferred (Flexible Target)** weekdays placed on days with the lowest brand coverage pain (shifting soft targets to keep critical coverage intact) -> **Rotating** offs staggered evenly across teammates sharing processes -> **Work-streak guard** ensuring `maxConsecutiveWorkDays` is respected unless prevented by hard locks.
-2. **Independent Authoritative Validator (`validator.js`):**
-   - Evaluates the resulting `(Employee, Date)` entries independently of how they were created (working equally for generated plans, live snapshots, manual edits, and simulated changes).
-   - Cross-checks every operating `BrandProcess` date (`UNCOVERED_PROCESS`, `UNDERSTAFFED_PROCESS`), every employee's shift windows (`INCOMPATIBLE_SHIFT`), leave/off conflicts (`OFF_LEAVE_CONFLICT`), cross-account cascades (`MULTI_BRAND_CASCADE`), and soft rule violations (`PREFERENCE_OVERRIDDEN`, `CONSECUTIVE_DAYS_EXCEEDED`).
-   - Computes `isPublishable = (errorCount === 0)`: rosters with `WARNING` notices can publish cleanly, while any `ERROR` keeps status at `HAS_CONFLICTS` and blocks `/publish` with HTTP `409`.
+
+Generation and validation are separate steps in `backend/src/engine/`:
+
+- **Generating (`generator.js`):** First it evaluates every `(BrandProcess, Date)` pair using `evaluateBrandProcessDay()` to see whether the process is open and how many staff it needs. Next it locks non-working days (inactive dates, approved leaves, comp-offs, and public holidays where a person's brands are closed). Then it places weekly offs in priority order: `FIXED` days first, `PREFERRED` (flexible target) days picked on the lowest coverage-pain days of the week, and `ROTATING` offs staggered evenly across teammates. Finally it checks `maxConsecutiveWorkDays` across weeks.
+- **Validating (`validator.js`):** Whether a roster was just generated, edited by hand, or hit by a mid-month change, `validateRoster()` checks every single day independently. It looks for uncovered operating processes, understaffed slots, shift overlaps across an employee's processes, leave/off gaps, multi-brand cascades, and soft rule warnings (`PREFERENCE_OVERRIDDEN`, `CONSECUTIVE_DAYS_EXCEEDED`). Publishing (`POST /api/rosters/:id/publish`) returns a 409 error if any hard error remains.
 
 ### 3. How did you handle the difference between single-resource brands and brands with multiple employees?
-Rather than maintaining a hardcoded flag or separate scheduling branch per brand type, the system derives each brand's team topology (`SINGLE_RESOURCE`, `MULTI_EMPLOYEE_SPLIT`, `MULTI_EMPLOYEE_SHARED`, or `UNASSIGNED`) dynamically from its active `Assignment` links:
-- **Single-Resource Brands:** One employee shares multiple `BrandProcess` assignments for the same brand—typically bundled under the same shift window (or flexible daily shift), which `calendar.js` recognizes as valid single-worker bundling rather than a shift conflict. When that person takes a weekly off or leave on an operating day, `generator.js` rotates/shifts flexible offs where possible, and flags any remaining uncovered operating day immediately as an explicit gap instead of silently working the employee 31 days straight.
-- **Multi-Employee Brands:** When processes are split or shared across 2+ workers, `generator.js` scores candidate weekly-off days by daily staffing margin across teammates (`deficitRisk`), automatically staggering rotating/flexible offs so `minStaff` remains satisfied without manual tweaking.
+
+There is no separate hardcoded flag per brand. Each brand's structure (`SINGLE_RESOURCE`, `MULTI_EMPLOYEE_SPLIT`, `MULTI_EMPLOYEE_SHARED`, or `UNASSIGNED`) is computed directly from its active assignments.
+
+- For **single-resource brands**, one person covers multiple processes on that brand, usually under the same shift window (or flexible daily shift), which the validator treats as valid bundling rather than an overlap. Because the generator refuses to overwork someone 31 days straight, any operating day where that sole person takes a weekly off or leave is immediately flagged as a coverage gap needing backup cover.
+- For **multi-employee brands**, the generator scores daily staffing margins across teammates before picking flexible or rotating weekly offs, naturally staggering who takes off on which day so minimum coverage holds without manual editing.
 
 ### 4. What happens when an employee manages all processes for a brand but is unavailable on a required working day?
-- During **initial generation** or when **applying a sudden leave/absence** via `/api/rosters/:id/apply-change`, `validator.js` evaluates each affected `BrandProcess` on that date, sees `assignedStaff === 0 < requiredStaff`, and emits explicit `UNCOVERED_PROCESS` and `OFF_LEAVE_CONFLICT` errors (plus `MULTI_BRAND_CASCADE` if the worker also handles another client account).
-- In **Mid-Month Changes** and **Conflicts & Resolution**, every affected slot is surfaced in `deficitSlots` with **`isSingleResourceBrand: true`**.
-- Right beside the conflict, `findCoverCandidatesForSlot()` (`changes.js`) evaluates every active teammate in the company across 4 ranked tiers without violating leaves, Fixed offs, or overlapping shifts: **Trained Backup -> Bench / Free Today -> Compatible Shift -> Flexible Off Swap**, letting the manager preview exact before/after error impact before assigning temporary cover.
+
+Both during initial generation and when an absence is simulated or applied mid-month via `/api/rosters/:id/apply-change`, `validator.js` detects `assignedStaff < requiredStaff` on every active process for that brand and creates explicit `UNCOVERED_PROCESS` and `OFF_LEAVE_CONFLICT` errors (plus `MULTI_BRAND_CASCADE` if the person also covers other brands).
+
+In the **Conflicts & Resolution** and **Mid-Month Changes** views, those affected slots show up under deficit slots with a single-resource indicator. Clicking **Find Cover** queries `findCoverCandidatesForSlot()`, which scans all active staff without violating their leaves, fixed weekly offs, or shift windows and ranks options in four tiers: Trained Backup, Bench / Free Today, Compatible Shift, and Flexible Off Swap. From there you can preview the exact conflict diff before assigning temporary cover.
 
 ### 5. How does your system handle conflicting requirements or insufficient staffing?
-The system enforces a strict **"never silently produce an invalid roster"** policy with a two-tier severity model:
-- **Hard Constraints (`ERROR` — blocks clean publishing):** Uncovered operating processes, headcount below `requiredStaff`, incompatible/overlapping shifts (`INCOMPATIBLE_SHIFT`), working on an approved leave/inactive date, and single-employee off-days leaving required operations uncovered.
-- **Soft Constraints (`WARNING` — allowed with visibility):** Shifting an employee's flexible preferred weekly-off day to protect client coverage (`PREFERENCE_OVERRIDDEN`) or exceeding `maxConsecutiveWorkDays` when unavoidable (`CONSECUTIVE_DAYS_EXCEEDED`).
-- Every manual cell edit (`POST /api/rosters/:id/preview-edit`) and mid-month rule/leave simulation (`POST /api/rosters/:id/change-impact`) computes exact before/after deltas (`resolvedConflicts` vs. `introducedConflicts`) using canonical signatures (`buildConflictSignature`) so operators never fix one brand by silently breaking another.
+
+It separates issues into two tiers so nothing is ever swept under the rug:
+
+- **Hard Errors (`ERROR`):** Uncovered operating days, headcount under `requiredStaff`, overlapping or incompatible shifts on the same person, working during an approved leave or inactive date, and off-days causing zero coverage. Any error keeps the roster in `HAS_CONFLICTS` and blocks publishing.
+- **Soft Warnings (`WARNING`):** Moving a flexible preferred off-day to save critical coverage, or crossing `maxConsecutiveWorkDays` when no other option exists. Warnings stay visible in diagnostics, though a manager is still allowed to publish.
+
+On every manual cell edit (`POST /api/rosters/:id/preview-edit`) and mid-month change (`POST /api/rosters/:id/change-impact`), the engine compares before and after validation states so you see both resolved and newly introduced conflicts before saving.
 
 ### 6. Which parts of the process did you automate, and which did you leave under human control? Why?
-- **Automated (Deterministic Computation):** Operating-calendar day resolution, monthly baseline draft generation, staggering weekly offs across shared teams, full cross-brand shift-overlap & streak validation, before/after diff previews, impact analysis (distinguishing absorbed vs. deficit slots), and conflict-free cover candidate ranking. These tasks are tedious, error-prone across 30+ workers x 31 days, and strictly rule-governed.
-- **Left Under Human Control:** Defining business policies (Pod leads, brand calendars, shifts, assignments), approving leaves/comp-offs, choosing *which* backup candidate takes over when a single-resource worker is unavailable or overworked (e.g., whether to pull in a Trained Backup vs. ask a teammate to swap a flexible off), deciding whether to accept soft `WARNING`s, and giving final **Publish Roster** sign-off. In real operations, cost, fatigue fairness, and client sensitivity require human accountability once the engine illuminates exact trade-offs.
+
+I automated the repetitive, error-prone checking across 30+ staff and 31 days: calendar date resolution, initial monthly draft generation, staggering weekly offs across shared processes, cross-brand shift and streak validation, before/after impact diffs, and ranking eligible replacement candidates.
+
+I kept policy setup (pods, calendars, assignments), leave approvals, choosing *which* backup person fills an open gap, accepting soft warnings, and final roster publication in the manager's hands. Real ops teams weigh employee fatigue, client familiarity, and fairness nuance that a person should confirm once the system lays out the exact impact.
 
 ### 7. If the company doubled its team and brand count, what would you change about your solution?
-Assuming ~65–75 employees and ~25–30 brands (`~2,300` entries per monthly run):
-1. **Replace Heuristic Pass with Constraint Optimization (OR-Tools / MILP sidecar):** At double scale with many cross-trained multi-brand pools and multi-tier shift rules, replacing the greedy weekly-off placement pass in `generator.js` with a constraint/MILP solver (keeping `validator.js` as the independent guardrail) would find globally optimal off-rotations and fewer cascading gaps in sub-second time.
-2. **Scoped Incremental Views & Pagination:** Compute `/views` on demand by single requested lens (`?level=pod` already exists in the API, and client-side search/filter can shift to server-side pagination per pod/brand) instead of shipping a full company matrix payload on initial mount.
-3. **Background Queue & Role-Based Scoping:** Run generation/re-validation inside an async worker with optimistic concurrency versioning (`version`) for concurrent Pod Leads editing simultaneously.
+
+At ~65–70 staff and ~25 brands (around 2,000+ daily roster entries a month), three changes would matter most:
+
+1. Swap the greedy weekly-off pass in `generator.js` for a proper constraint/MILP solver (keeping `validator.js` as the independent check) so overlapping multi-brand pools get cleaner global off distributions.
+2. Load schedule views per active tab (`?level=pod` or server-paginated employee matrices) instead of shipping the entire company matrix in one payload on first render.
+3. Move heavy full-month generation into a background job queue with optimistic locking (`version`) if multiple Pod Leads edit at the same time.
 
 ### 8. If you had one additional week to work on this, what would you improve first?
-1. **Auto-Assign Backup / Fair Rotation Scoring (PDF Sec. 6):** Add an optional "Auto-Fill Eligible Backups" assistant in Conflicts & Resolution that balances weekend/holiday cover fairly across Pods (`fairOffDistribution` score) while still requiring manager review before committing.
-2. **CSV / Excel Export & Pod Lead Sign-Off:** Export clean monthly matrices per Brand/Pod/Employee for payroll & client billing reconciliation, plus optional Pod Lead approval checkpoints before final Ops Manager publication.
-3. **Rule Preset Templates & Bulk Importer:** Add CSV onboarding for new brands/employees alongside unit tests verifying solver optimality across 60+ day multi-month continuity.
+
+1. Add a one-click "Suggest & Fill Backups" helper with fairness scoring so weekend and holiday cover rotates evenly across pods instead of always landing on the same bench employees.
+2. Add CSV/Excel export on the Company, Pod, Brand, and Payroll summary views, plus a two-step Pod Lead review -> Ops Manager publish flow.
+3. Add CSV bulk import for onboarding new brands/employees and reusable schedule templates.
